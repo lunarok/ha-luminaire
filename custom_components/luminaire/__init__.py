@@ -33,7 +33,7 @@ from .const import (
 from .controller import LuminaireController
 from .distribution import Distribution
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT, Platform.SENSOR]
 
 type LuminaireConfigEntry = ConfigEntry[LuminaireController]
 

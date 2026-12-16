@@ -58,6 +58,7 @@ async def test_create_luminaire(hass: HomeAssistant) -> None:
         CONF_RETRIES: 2,
         CONF_DISTRIBUTION: "auto",
         CONF_LOW_LEVEL: True,
+        "estimate_power": True,
     }
 
 
@@ -110,6 +111,7 @@ SETTINGS = {
     CONF_RETRIES: 1,
     CONF_DISTRIBUTION: "same_flux",
     CONF_LOW_LEVEL: False,
+    "estimate_power": False,
 }
 
 
@@ -168,6 +170,7 @@ async def test_bulb_settings(hass: HomeAssistant, luminaire: MockConfigEntry) ->
             CONF_GAMMA: 1.2,
             "kelvin_offset": 0.0,
             "no_transition_on": False,
+            "standby_watts": 0.5,
         }
     }
 

@@ -95,6 +95,7 @@ exemple celle du milieu).
 | Courbe de gradation | 1 pour une ampoule linéaire ; au-dessus de 1 si elle paraît trop forte à bas niveau par rapport aux autres, en dessous de 1 si trop faible | 1,0 |
 | Correction de température (K) | Ajoutée à la température envoyée à cette ampoule, pour accorder visuellement les marques (ex. -200 K si elle paraît plus froide) | 0 |
 | Allumer sans transition | Pour les contrôleurs (rubans LED) qui restent noirs quand on les allume avec une transition | non |
+| Puissance en veille (W) | Consommée par l'ampoule éteinte mais alimentée, pour l'estimation de consommation | 0,5 |
 | Niveau de démarrage (%) | Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend | vide |
 
 Pour trouver le flux d'une ampoule, cherchez « lm » sur la boîte ou l'ampoule,
@@ -119,6 +120,20 @@ de nouveau l'ordre, autant de fois que le nombre de relances.
   *Paramètres > Réparations*. Quand elle suit de nouveau, un
   événement `luminaire_member_resynced` est émis et la réparation disparaît.
 
+## Puissance et énergie
+
+Avec *Estimer la puissance et l'énergie* (actif par défaut), le luminaire a un
+capteur de puissance (W) et un capteur d'énergie (kWh). Pour chaque ampoule :
+puissance en veille quand elle est éteinte, et allumée, la veille plus la
+puissance nominale au-dessus, proportionnellement à la luminosité indiquée par
+l'ampoule ; rien quand elle est indisponible (coupure). La puissance nominale est
+le réglage *Puissance* de l'ampoule, ou son flux à 100 lm par watt. Les ampoules
+sans l'un ni l'autre figurent dans `bulbs_without_power` et comptent pour 0.
+
+Pour remplacer un capteur Powercalc sans perdre l'historique, gardez les deux
+quelque temps, puis supprimez celui de Powercalc, ou donnez son entity id au
+capteur du luminaire.
+
 ## Ampoules masquées
 
 Avec *Masquer les ampoules*, les ampoules sont masquées (par l'intégration) et
@@ -132,6 +147,8 @@ sont pas touchées.
 | Entité | Sens |
 |---|---|
 | `light.<nom>` | Le luminaire. Attributs : `members`, `member_levels`, `distribution`, `desynced` |
+| `sensor.<nom>_puissance` | Puissance estimée (W). Attribut : `bulbs_without_power` |
+| `sensor.<nom>_energie` | Énergie estimée (kWh), pour le tableau de bord Énergie |
 | `binary_sensor.<nom>_ampoules_desynchronisees` | « Problème » quand une ampoule n'a pas suivi après les relances. Attribut : `members` |
 
 ## Actions

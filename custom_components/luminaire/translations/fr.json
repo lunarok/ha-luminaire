@@ -19,7 +19,8 @@
           "verify_delay": "Délai de vérification",
           "retries": "Relances",
           "distribution": "Répartition de la luminosité",
-          "low_level": "Bas niveau : éteindre une partie des ampoules"
+          "low_level": "Bas niveau : éteindre une partie des ampoules",
+          "estimate_power": "Estimer la puissance et l'énergie"
         },
         "data_description": {
           "name": "Nom de la lumière affichée par Home Assistant, par exemple « Suspension cuisine ».",
@@ -28,7 +29,8 @@
           "verify_delay": "Temps d'attente, après chaque ordre et sa transition, avant de vérifier chaque ampoule.",
           "retries": "Nombre de fois où l'ordre est renvoyé à une ampoule qui ne l'a pas suivi, avant de la signaler désynchronisée.",
           "distribution": "Façon de répartir la luminosité entre les ampoules. Même flux donne à chaque ampoule la même quantité de lumière, pour des ampoules de puissances différentes ; il faut le flux de chaque ampoule (Configurer > Réglages d'une ampoule). Automatique choisit même flux quand les flux sont connus et différents.",
-          "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer."
+          "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer.",
+          "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc."
         }
       },
       "takeover": {
@@ -82,7 +84,8 @@
           "verify_delay": "Délai de vérification",
           "retries": "Relances",
           "distribution": "Répartition de la luminosité",
-          "low_level": "Bas niveau : éteindre une partie des ampoules"
+          "low_level": "Bas niveau : éteindre une partie des ampoules",
+          "estimate_power": "Estimer la puissance et l'énergie"
         },
         "data_description": {
           "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux. L'ordre compte en mode bas niveau : les premières ampoules restent allumées le plus longtemps.",
@@ -90,7 +93,8 @@
           "verify_delay": "Temps d'attente, après chaque ordre et sa transition, avant de vérifier chaque ampoule.",
           "retries": "Nombre de fois où l'ordre est renvoyé à une ampoule qui ne l'a pas suivi, avant de la signaler désynchronisée.",
           "distribution": "Façon de répartir la luminosité entre les ampoules. Même flux donne à chaque ampoule la même quantité de lumière, pour des ampoules de puissances différentes ; il faut le flux de chaque ampoule (Configurer > Réglages d'une ampoule). Automatique choisit même flux quand les flux sont connus et différents.",
-          "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer."
+          "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer.",
+          "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc."
         }
       },
       "bulb": {
@@ -112,16 +116,18 @@
           "gamma": "Courbe de gradation",
           "kelvin_offset": "Correction de température",
           "no_transition_on": "Allumer sans transition",
-          "start_level": "Niveau de démarrage"
+          "start_level": "Niveau de démarrage",
+          "standby_watts": "Puissance en veille"
         },
         "data_description": {
           "lumens": "Flux à pleine luminosité, indiqué sur la boîte ou l'ampoule (lumens).",
-          "watts": "Puissance de l'ampoule, utilisée quand le flux est inconnu (compté 100 lm par watt pour une LED).",
+          "watts": "Puissance nominale de l'ampoule, pour l'estimation de consommation ; sert aussi à la répartition quand le flux est inconnu (compté 100 lm par watt pour une LED).",
           "min_level": "En dessous de ce niveau, l'ampoule ne s'allume pas de façon fiable.",
           "gamma": "1 pour une ampoule linéaire. Au-dessus de 1 si l'ampoule paraît trop forte à bas niveau par rapport aux autres, en dessous de 1 si elle paraît trop faible.",
           "kelvin_offset": "Ajoutée à la température envoyée à cette ampoule, pour accorder visuellement des marques différentes (par exemple -200 K si elle paraît plus froide que les autres).",
           "no_transition_on": "Pour les contrôleurs qui restent noirs quand on les allume avec une transition : la transition est retirée à l'allumage de cette ampoule.",
-          "start_level": "Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend vers la cible."
+          "start_level": "Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend vers la cible.",
+          "standby_watts": "Puissance consommée par l'ampoule éteinte mais alimentée, pour l'estimation de consommation."
         }
       }
     },
@@ -161,6 +167,19 @@
             "name": "Ampoules"
           }
         }
+      }
+    },
+    "sensor": {
+      "power": {
+        "name": "Puissance",
+        "state_attributes": {
+          "bulbs_without_power": {
+            "name": "Ampoules sans puissance renseignée"
+          }
+        }
+      },
+      "energy": {
+        "name": "Énergie"
       }
     }
   },
