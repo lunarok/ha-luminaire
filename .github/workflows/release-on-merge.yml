@@ -42,10 +42,8 @@ jobs:
           git add custom_components/luminaire/manifest.json CHANGELOG.md
           git commit -m "Release ${tag} (#${PR})"
           git push origin HEAD:main
-          prerelease=""
-          case "$version" in 0.0.*) prerelease="--prerelease" ;; esac
           gh release create "$tag" --target "$(git rev-parse HEAD)" --title "$tag" \
-            --notes-file /tmp/notes.md $prerelease
+            --notes-file /tmp/notes.md
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   assets:
