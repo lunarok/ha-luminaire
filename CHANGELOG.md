@@ -8,6 +8,43 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.3.0 - 2026-12-16
+
+### English
+
+#### New
+
+- **Radio group** option: when every bulb gets the same command, it is sent once to a Zigbee group (ZHA or Zigbee2MQTT) so all bulbs change together, then each bulb is checked and those that missed it are sent the command one by one. Bulbs that need different commands are still sent one by one.
+- `luminaire.set_member_level` action: set one bulb to its own level (0 turns it off) until the next command of the luminaire, even while the luminaire is off.
+- `luminaire.identify` action: blink one bulb three times, then give it its state back.
+- Diagnostics show how the last command was sent (`last_send`).
+
+#### Fixes
+
+- -
+
+#### Breaking changes
+
+- None.
+
+### Français
+
+#### Nouveautés
+
+- Option **Groupe radio** : quand toutes les ampoules reçoivent le même ordre, il est envoyé une seule fois à un groupe Zigbee (ZHA ou Zigbee2MQTT) et elles changent toutes ensemble ; chaque ampoule est ensuite vérifiée, et celles qui l'ont manqué reçoivent l'ordre une par une. Les ampoules qui ont besoin d'ordres différents restent commandées une par une.
+- Action `luminaire.set_member_level` : régler une ampoule à son propre niveau (0 l'éteint) jusqu'au prochain ordre du luminaire, même luminaire éteint.
+- Action `luminaire.identify` : faire clignoter trois fois une ampoule, puis lui rendre son état.
+- Les diagnostics indiquent comment le dernier ordre a été envoyé (`last_send`).
+
+#### Corrections
+
+- -
+
+#### Changements cassants
+
+- Aucun.
+
+
 ## 0.2.1 - 2026-12-16
 
 ### English
