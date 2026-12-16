@@ -10,11 +10,16 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
 from . import takeover
 from .const import (
+    CONF_AREA,
     CONF_BULBS,
     CONF_DISTRIBUTION,
     CONF_EXTERNAL_CHANGES,
@@ -40,6 +45,7 @@ from .const import (
 )
 from .controller import LuminaireController
 from .distribution import Distribution
+from .entity import device_name
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT, Platform.SENSOR]
 
@@ -53,6 +59,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
         takeover.apply(hass, entry, takeover_data)
         hass.config_entries.async_update_entry(
             entry, data={k: v for k, v in entry.data.items() if k != CONF_TAKEOVER}
+        )
+    if area_id := entry.data.get(CONF_AREA):
+        # First setup of a luminaire created with an area: place its device, once,
+        # then leave the area to the user.
+        devices = dr.async_get(hass)
+        device = devices.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=device_name(entry),
+        )
+        devices.async_update_device(device.id, area_id=area_id)
+        hass.config_entries.async_update_entry(
+            entry, data={k: v for k, v in entry.data.items() if k != CONF_AREA}
         )
 
     options = entry.options
@@ -100,6 +119,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+    _async_check_shared_bulbs(hass)
     return True
 
 
@@ -112,6 +132,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -
     """Show the bulbs again and drop the repairs when the luminaire is deleted."""
     for member in entry.options.get(CONF_MEMBERS, []):
         ir.async_delete_issue(hass, DOMAIN, f"desynced_{entry.entry_id}_{member}")
+    _async_check_shared_bulbs(hass, removed=entry.entry_id)
     _async_unhide(
         hass, entry.options.get(CONF_MEMBERS, []), exclude_entry=entry.entry_id
     )
@@ -163,3 +184,47 @@ def _async_unhide(
         entity = registry.async_get(entity_id)
         if entity and entity.hidden_by is er.RegistryEntryHider.INTEGRATION:
             registry.async_update_entity(entity_id, hidden_by=None)
+
+
+@callback
+def _async_check_shared_bulbs(hass: HomeAssistant, removed: str | None = None) -> None:
+    """Warn, without blocking, about bulbs that belong to several luminaires.
+
+    Such a bulb is driven by each of them, and with "restore" each one puts it
+    back to its own state.
+    """
+    entries = [
+        e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != removed
+    ]
+    owners: dict[str, list[str]] = {}
+    for entry in entries:
+        for member in entry.options.get(CONF_MEMBERS, []):
+            owners.setdefault(member, []).append(entry.title)
+    if removed:
+        ir.async_delete_issue(hass, DOMAIN, f"shared_bulbs_{removed}")
+    for entry in entries:
+        shared = [
+            member
+            for member in entry.options.get(CONF_MEMBERS, [])
+            if len(owners[member]) > 1
+        ]
+        issue_id = f"shared_bulbs_{entry.entry_id}"
+        if not shared:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            continue
+        others = sorted({t for m in shared for t in owners[m]} - {entry.title}) or [
+            entry.title
+        ]
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="shared_bulbs",
+            translation_placeholders={
+                "luminaire": entry.title,
+                "bulbs": ", ".join(f"`{m}`" for m in shared),
+                "others": ", ".join(others),
+            },
+        )

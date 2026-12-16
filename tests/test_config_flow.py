@@ -6,7 +6,12 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.luminaire.const import (
@@ -50,7 +55,10 @@ async def test_create_luminaire(hass: HomeAssistant) -> None:
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Kitchen pendant"
-    assert result["data"] == {CONF_NAME: "Kitchen pendant"}
+    assert result["data"] == {
+        CONF_NAME: "Kitchen pendant",
+        "device_name": "Kitchen pendant",
+    }
     assert result["options"] == {
         CONF_MEMBERS: MEMBERS,
         CONF_HIDE_MEMBERS: True,
@@ -85,17 +93,77 @@ async def test_blank_name(hass: HomeAssistant) -> None:
     assert result["errors"] == {CONF_NAME: "name_required"}
 
 
-async def test_duplicate_name(hass: HomeAssistant) -> None:
-    """Two luminaires cannot share a name."""
-    MockConfigEntry(domain=DOMAIN, data={CONF_NAME: "Kitchen pendant"}).add_to_hass(
-        hass
+async def test_same_name_in_two_areas(hass: HomeAssistant) -> None:
+    """Two luminaires may share a name; the area tells them apart."""
+    areas = ar.async_get(hass)
+    for area, members in (
+        ("Kitchen", MEMBERS),
+        ("Bathroom", ["light.bath_spot_left", "light.bath_spot_right"]),
+    ):
+        area_id = areas.async_create(area).id
+        flow_id = await _start(hass)
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {CONF_NAME: "Spots", "area": area_id, CONF_MEMBERS: members}
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["title"] == f"Spots ({area})"
+        await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    devices = dr.async_get(hass)
+    lights = [e for e in registry.entities.values() if e.domain == "light"]
+    assert sorted(e.entity_id for e in lights) == ["light.spots", "light.spots_2"]
+    placed = set()
+    for light in lights:
+        device = devices.async_get(light.device_id)
+        assert device.name == "Spots"
+        placed.add(areas.async_get_area(device.area_id).name)
+        entry = hass.config_entries.async_get_entry(light.config_entry_id)
+        assert "area" not in entry.data
+    assert placed == {"Kitchen", "Bathroom"}
+
+
+async def test_older_entry_unchanged(hass: HomeAssistant) -> None:
+    """An entry made before 0.2.1 keeps its title as its device name."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Spots bathroom",
+        data={CONF_NAME: "Spots bathroom"},
+        options={CONF_MEMBERS: MEMBERS},
     )
-    flow_id = await _start(hass)
-    result = await hass.config_entries.flow.async_configure(
-        flow_id, {CONF_NAME: "Kitchen pendant", CONF_MEMBERS: MEMBERS}
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.title == "Spots bathroom"
+    assert entry.data == {CONF_NAME: "Spots bathroom"}
+    device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
+    assert device.name == "Spots bathroom"
+
+
+async def test_shared_bulbs_warning(hass: HomeAssistant) -> None:
+    """A bulb in two luminaires raises a warning that goes away once fixed."""
+    first = MockConfigEntry(
+        domain=DOMAIN, title="Spots", options={CONF_MEMBERS: MEMBERS}
     )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "already_configured"
+    second = MockConfigEntry(
+        domain=DOMAIN,
+        title="Ceiling",
+        options={CONF_MEMBERS: [MEMBERS[0], "light.ceiling"]},
+    )
+    for entry in (first, second):
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, f"shared_bulbs_{first.entry_id}")
+    assert issue.translation_placeholders["others"] == "Ceiling"
+    assert issue.translation_placeholders["bulbs"] == f"`{MEMBERS[0]}`"
+    assert issues.async_get_issue(DOMAIN, f"shared_bulbs_{second.entry_id}")
+
+    await hass.config_entries.async_remove(second.entry_id)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, f"shared_bulbs_{first.entry_id}") is None
+    assert issues.async_get_issue(DOMAIN, f"shared_bulbs_{second.entry_id}") is None
 
 
 async def _settings(hass: HomeAssistant, entry: MockConfigEntry) -> str:

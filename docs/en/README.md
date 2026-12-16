@@ -9,7 +9,8 @@ luminaire*, then:
 
 | Field | Meaning | Default |
 |---|---|---|
-| Name | Name of the light, for example "Kitchen pendant" | |
+| Name | Name of the light, for example "Kitchen pendant". Several luminaires may share a name | |
+| Area | Room of the luminaire's device, set once at creation. The entry is listed as "Name (Area)" so that "Spots" in two rooms can be told apart; the light itself stays "Spots" | |
 | Bulbs | The lights that make up the luminaire (at least two) | |
 | Hide the bulbs | Hide the bulbs so that only the luminaire shows up in dashboards and voice assistants | on |
 | Check delay | Time to wait after each command (plus its transition) before checking each bulb | 5 s |
@@ -17,6 +18,10 @@ luminaire*, then:
 
 Each luminaire is its own entry, so you can add, change (*Configure*) or remove
 one without touching the others.
+
+A bulb may belong to several luminaires, but each of them then drives it, and
+with "restore" each one puts it back to its own state: a warning shows up in
+*Settings > Repairs* until the bulb is in one luminaire only.
 
 ## Take over an existing light group
 
@@ -35,6 +40,14 @@ If you confirm, the group helper is deleted and the luminaire takes:
 
 The bulbs are hidden, and the other settings get their default values: change
 them in *Configure* afterwards.
+
+Several groups may have the same name in different areas ("Spots" in the
+kitchen and in the bathroom): each takeover gives one luminaire, listed as
+"Spots (Kitchen)" and "Spots (Bathroom)", and each light keeps the name "Spots".
+A group can only be taken over once: picking a group that is already taken over,
+or being taken over in another window, shows an error on the group field.
+
+Luminaires created before 0.2.1 keep their title and device name as they are.
 
 This cannot be undone automatically: to go back, delete the luminaire and create
 the group again. Groups defined in YAML are refused: remove them from your

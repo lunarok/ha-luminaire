@@ -28,6 +28,8 @@ CONF_WHITE_IN_COLOR: Final = "white_in_color"
 CONF_GROUP: Final = "group"
 CONF_CONFIRM: Final = "confirm"
 CONF_TAKEOVER: Final = "takeover"
+CONF_AREA: Final = "area"
+CONF_DEVICE_NAME: Final = "device_name"
 
 DEFAULT_HIDE_MEMBERS: Final = True
 DEFAULT_VERIFY_DELAY: Final = 5.0

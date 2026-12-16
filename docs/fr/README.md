@@ -9,7 +9,8 @@ Créer un luminaire*, puis :
 
 | Champ | Sens | Défaut |
 |---|---|---|
-| Nom | Nom de la lumière, par exemple « Suspension cuisine » | |
+| Nom | Nom de la lumière, par exemple « Suspension cuisine ». Plusieurs luminaires peuvent porter le même nom | |
+| Pièce | Pièce de l'appareil du luminaire, fixée une fois à la création. L'entrée s'affiche « Nom (Pièce) » pour distinguer « Spots » dans deux pièces ; la lumière elle-même reste « Spots » | |
 | Ampoules | Les lumières qui composent le luminaire (au moins deux) | |
 | Masquer les ampoules | Masque les ampoules pour que seul le luminaire apparaisse dans les tableaux de bord et les assistants vocaux | oui |
 | Délai de vérification | Attente après chaque ordre (plus sa transition) avant de vérifier chaque ampoule | 5 s |
@@ -17,6 +18,11 @@ Créer un luminaire*, puis :
 
 Chaque luminaire est une entrée à part : on peut en ajouter, en modifier
 (*Configurer*) ou en supprimer un sans toucher aux autres.
+
+Une ampoule peut appartenir à plusieurs luminaires, mais chacun la commande
+alors, et avec « remettre » chacun la remet dans son propre état : un
+avertissement apparaît dans *Paramètres > Réparations* tant que l'ampoule n'est
+pas dans un seul luminaire.
 
 ## Reprendre un groupe existant
 
@@ -38,6 +44,16 @@ Si vous confirmez, l'assistant Groupe est supprimé et le luminaire reprend :
 
 Les ampoules sont masquées, et les autres réglages prennent leur valeur par
 défaut : modifiez-les ensuite dans *Configurer*.
+
+Plusieurs groupes peuvent porter le même nom dans des pièces différentes
+(« Spots » dans la cuisine et dans la salle de bain) : chaque reprise donne un
+luminaire, affiché « Spots (Cuisine) » et « Spots (Salle de bain) », et chaque
+lumière garde le nom « Spots ». Un groupe ne peut être repris qu'une fois :
+choisir un groupe déjà repris, ou en cours de reprise dans une autre fenêtre,
+affiche une erreur sur le champ du groupe.
+
+Les luminaires créés avant la 0.2.1 gardent leur titre et leur nom d'appareil
+tels quels.
 
 Ce n'est pas annulable automatiquement : pour revenir en arrière, supprimez le
 luminaire et recréez le groupe. Les groupes définis en YAML sont refusés :

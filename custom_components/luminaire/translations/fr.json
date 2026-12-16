@@ -14,6 +14,7 @@
         "description": "Un luminaire est une seule lumière qui pilote plusieurs ampoules et vérifie que chacune a suivi l'ordre. [Documentation]({docs_url})",
         "data": {
           "name": "Nom",
+          "area": "Pièce",
           "members": "Ampoules",
           "hide_members": "Masquer les ampoules",
           "verify_delay": "Délai de vérification",
@@ -28,6 +29,7 @@
         },
         "data_description": {
           "name": "Nom de la lumière affichée par Home Assistant, par exemple « Suspension cuisine ».",
+          "area": "Pièce du luminaire. Deux luminaires peuvent porter le même nom (« Spots ») dans des pièces différentes : la pièce les distingue.",
           "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux.",
           "hide_members": "Masque les ampoules pour que seul le luminaire apparaisse dans les tableaux de bord et les assistants vocaux. Le masquage est maintenu si quelque chose les réaffiche.",
           "verify_delay": "Temps d'attente, après chaque ordre et sa transition, avant de vérifier chaque ampoule.",
@@ -67,10 +69,10 @@
       "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire.",
       "not_a_light_group": "Ce n'est pas un assistant Groupe de lumières.",
       "yaml_group": "Ce groupe est défini en YAML : retirez-le de votre configuration et créez plutôt le luminaire.",
-      "confirm_required": "Cochez la case pour confirmer, ou fermez cette fenêtre pour annuler."
-    },
-    "abort": {
-      "already_configured": "Un luminaire porte déjà ce nom."
+      "confirm_required": "Cochez la case pour confirmer, ou fermez cette fenêtre pour annuler.",
+      "group_taken": "Ce groupe a déjà été repris par le luminaire {luminaire}.",
+      "group_in_progress": "Ce groupe est déjà en cours de reprise dans une autre fenêtre : terminez-la ou fermez-la d'abord.",
+      "group_gone": "Ce groupe n'existe plus : il a peut-être été repris dans une autre fenêtre. Choisissez-en un autre."
     }
   },
   "options": {
@@ -248,6 +250,10 @@
     "member_desynced": {
       "title": "{member} ne suit pas {luminaire}",
       "description": "L'ampoule `{member}` du luminaire **{luminaire}** n'a toujours pas atteint l'état demandé après {retries} relances. Elle est peut-être injoignable (portée radio, coupure à l'interrupteur) ou ne répond pas à certains ordres. Vérifiez l'ampoule, puis utilisez l'action `luminaire.resync`. Cette réparation disparaît d'elle-même quand l'ampoule suit de nouveau."
+    },
+    "shared_bulbs": {
+      "title": "Des ampoules de {luminaire} appartiennent aussi à un autre luminaire",
+      "description": "Les ampoules {bulbs} de **{luminaire}** font aussi partie de : {others}. Chaque luminaire leur envoie ses propres commandes et, avec « remettre », chacun les remet dans son propre état. Retirez-les de tous les luminaires sauf un, sauf si c'est voulu. Cet avertissement disparaît de lui-même."
     }
   }
 }
