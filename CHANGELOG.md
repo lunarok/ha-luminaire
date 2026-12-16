@@ -8,6 +8,37 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.1.3 - 2026-12-16
+
+### English
+
+#### New
+
+- Bulb changed from elsewhere: restore the luminaire's state (default), follow the change for the whole luminaire, or ignore it.
+- Available bulbs sensor.
+- Optional number of unavailable bulbs allowed before the luminaire becomes unavailable.
+
+
+
+#### Breaking changes
+
+- A bulb changed from elsewhere is now put back in the luminaire's state by default. Choose "Follow" or "Ignore" in the luminaire settings if a remote or switch acts on one bulb on purpose.
+
+### Français
+
+#### Nouveautés
+
+- Ampoule modifiée ailleurs : remettre l'état du luminaire (défaut), faire suivre le changement par tout le luminaire, ou l'ignorer.
+- Capteur « Ampoules disponibles ».
+- Nombre optionnel d'ampoules indisponibles tolérées avant que le luminaire devienne indisponible.
+
+
+
+#### Changements cassants
+
+- Une ampoule modifiée ailleurs est désormais remise dans l'état du luminaire par défaut. Choisissez « Suivre » ou « Ignorer » dans les réglages du luminaire si une télécommande ou un interrupteur agit volontairement sur une seule ampoule.
+
+
 ## 0.1.2 - 2026-12-16
 
 ### English
