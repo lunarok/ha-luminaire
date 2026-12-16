@@ -87,6 +87,7 @@ jobs:
         if: env.NO_RELEASE != 'true'
         run: |
           pip install awesomeversion
-          base=$(git show "origin/${{ github.base_ref }}:custom_components/luminaire/manifest.json" | jq -r .version)
+          base=$(git show "origin/${{ github.base_ref }}:custom_components/luminaire/manifest.json" 2>/dev/null | jq -r .version)
+          base=${base:-0.0.0}
           head=$(jq -r .version custom_components/luminaire/manifest.json)
           python3 scripts/check_version_bump.py "$base" "$head"
