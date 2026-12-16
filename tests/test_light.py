@@ -14,7 +14,7 @@ from homeassistant.components.light import (
 )
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant, State
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
@@ -115,10 +115,17 @@ async def test_desynced_then_resynced(
     # The luminaire still reports what was asked.
     assert hass.states.get(LUMINAIRE).attributes[ATTR_BRIGHTNESS] == 200
 
+    issues = ir.async_get(hass)
+    issue_id = f"desynced_{luminaire.entry_id}_light.pendant_right"
+    issue = issues.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_placeholders["member"] == "light.pendant_right"
+
     bulbs["right"].ignore = 0
     bulbs["right"].force(True, 200)
     await hass.async_block_till_done()
     assert len(resynced) == 1
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert hass.states.get(PROBLEM).state == STATE_OFF
 
 

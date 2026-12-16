@@ -112,8 +112,9 @@ de nouveau l'ordre, autant de fois que le nombre de relances.
 - Une ampoule toujours en écart après les relances est **désynchronisée** : elle
   figure dans l'attribut `desynced` du luminaire, le capteur *Ampoules
   désynchronisées* passe à « Problème » et un événement
-  `luminaire_member_desynced` est émis. Quand elle suit de nouveau, un
-  événement `luminaire_member_resynced` est émis.
+  `luminaire_member_desynced` est émis, et une réparation apparaît dans
+  *Paramètres > Réparations*. Quand elle suit de nouveau, un
+  événement `luminaire_member_resynced` est émis et la réparation disparaît.
 
 ## Ampoules masquées
 

@@ -104,8 +104,9 @@ command again, up to the number of retries.
   comes back gets the luminaire's state.
 - A bulb still off target after the retries is **out of sync**: it is listed in
   the luminaire's `desynced` attribute, the *Bulbs out of sync* sensor turns on,
-  and a `luminaire_member_desynced` event is fired. When it follows again, a
-  `luminaire_member_resynced` event is fired.
+  a `luminaire_member_desynced` event is fired and a repair is raised in
+  *Settings > Repairs*. When it follows again, a
+  `luminaire_member_resynced` event is fired and the repair goes away.
 
 ## Hidden bulbs
 

@@ -172,5 +172,11 @@
         "same_flux": "Même flux"
       }
     }
+  },
+  "issues": {
+    "member_desynced": {
+      "title": "{member} ne suit pas {luminaire}",
+      "description": "L'ampoule `{member}` du luminaire **{luminaire}** n'a toujours pas atteint l'état demandé après {retries} relances. Elle est peut-être injoignable (portée radio, coupure à l'interrupteur) ou ne répond pas à certains ordres. Vérifiez l'ampoule, puis utilisez l'action `luminaire.resync`. Cette réparation disparaît d'elle-même quand l'ampoule suit de nouveau."
+    }
   }
 }
