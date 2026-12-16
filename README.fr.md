@@ -11,9 +11,10 @@ lumière fiable, un **luminaire** :
 - elle envoie l'ordre à chaque ampoule et **vérifie que chacune l'a suivi**,
   en relançant celles qui ne l'ont pas fait.
 
-> **État : premières versions (0.0.x).** La lumière du luminaire fonctionne :
+> **État : 0.1.** La lumière du luminaire fonctionne :
 > un ordre par ampoule, vérification et relances, répartition par flux pour
-> des ampoules de puissances différentes, mode bas niveau, ampoules masquées. Testez-la d'abord sur un groupe peu critique.
+> des ampoules de puissances différentes, mode bas niveau, ampoules masquées,
+> reprise d'un groupe existant. Testez-la d'abord sur un groupe peu critique.
 
 ## Feuille de route
 
@@ -21,11 +22,10 @@ Fait : lumière du luminaire, un ordre par ampoule envoyé en parallèle,
 vérification et relances, répartition de la luminosité (même niveau, même flux,
 bas niveau), flux, niveau minimum et courbe par ampoule, intersection des plages
 de température, ampoules membres masquées, reprise d'un groupe existant avec simulation,
-diagnostics.
+réparations pour les ampoules qui restent désynchronisées, diagnostics.
 
 À venir : correction de température, allumage sans transition et niveau de
-démarrage par ampoule ; réparations pour les ampoules qui restent
-désynchronisées ; puissance et énergie estimées ; surveillance continue ;
+démarrage par ampoule ; puissance et énergie estimées ; surveillance continue ;
 envoi rapide par groupe radio puis vérification de chaque
 ampoule ; actions `set_member_level` et `identify`.
 

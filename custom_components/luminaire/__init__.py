@@ -10,7 +10,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
 from . import takeover
@@ -92,7 +92,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -> None:
-    """Show the bulbs again when their luminaire is deleted."""
+    """Show the bulbs again and drop the repairs when the luminaire is deleted."""
+    for member in entry.options.get(CONF_MEMBERS, []):
+        ir.async_delete_issue(hass, DOMAIN, f"desynced_{entry.entry_id}_{member}")
     _async_unhide(
         hass, entry.options.get(CONF_MEMBERS, []), exclude_entry=entry.entry_id
     )

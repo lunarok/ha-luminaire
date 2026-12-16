@@ -172,5 +172,11 @@
         "same_flux": "Same flux"
       }
     }
+  },
+  "issues": {
+    "member_desynced": {
+      "title": "{member} does not follow {luminaire}",
+      "description": "The bulb `{member}` of the luminaire **{luminaire}** still did not reach the asked state after {retries} retries. It may be out of reach (radio range, power cut at the wall switch) or not respond to some commands. Check the bulb, then use the `luminaire.resync` action. This repair goes away by itself when the bulb follows again."
+    }
   }
 }

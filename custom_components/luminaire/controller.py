@@ -20,6 +20,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
@@ -29,6 +30,7 @@ from .const import (
     CONF_WATTS,
     DEFAULT_GAMMA,
     DEFAULT_MIN_LEVEL,
+    DOMAIN,
     EVENT_MEMBER_DESYNCED,
     EVENT_MEMBER_RESYNCED,
     LATE_STATE_WINDOW,
@@ -303,6 +305,19 @@ class LuminaireController:
         state = self.hass.states.get(member)
         command = self.commands[member]
         self.desynced[member] = retries
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._issue_id(member),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="member_desynced",
+            translation_placeholders={
+                "luminaire": self.entry.title,
+                "member": member,
+                "retries": str(retries),
+            },
+        )
         _LOGGER.warning(
             "%s did not follow %s after %s retries", member, self.entity_id, retries
         )
@@ -327,9 +342,19 @@ class LuminaireController:
 
     def _mark_resynced(self, member: str) -> None:
         self.desynced.pop(member, None)
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id(member))
         self.hass.bus.async_fire(
             EVENT_MEMBER_RESYNCED, {"luminaire": self.entity_id, "member": member}
         )
+
+    def _issue_id(self, member: str) -> str:
+        return f"desynced_{self.entry.entry_id}_{member}"
+
+    @callback
+    def async_clear_issues(self) -> None:
+        """Remove the repairs raised for this luminaire's bulbs."""
+        for member in self.members:
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id(member))
 
     def diagnostics(self) -> dict[str, Any]:
         """Return the controller state for diagnostics."""
