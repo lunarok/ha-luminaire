@@ -1,0 +1,294 @@
+"""Send each bulb its command, check that it followed, and retry if not."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+import logging
+import time
+from typing import Any
+
+from homeassistant.components.light import ATTR_BRIGHTNESS, DOMAIN as LIGHT_DOMAIN
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import (
+    Context,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_track_state_change_event
+
+from .const import EVENT_MEMBER_DESYNCED, EVENT_MEMBER_RESYNCED, LATE_STATE_WINDOW
+from .model import (
+    LuminaireCapabilities,
+    MemberCapabilities,
+    MemberCommand,
+    Target,
+    member_command,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _is_available(state: State | None) -> bool:
+    return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+
+class LuminaireController:
+    """Keep the bulbs of one luminaire in the state asked of the luminaire."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        members: list[str],
+        verify_delay: float,
+        retries: int,
+    ) -> None:
+        """Initialise the controller; call async_start to begin watching bulbs."""
+        self.hass = hass
+        self.entry = entry
+        self.members = members
+        self.verify_delay = verify_delay
+        self.retries = retries
+        self.target = Target()
+        self.entity_id: str | None = None
+        self.commands: dict[str, MemberCommand] = {}
+        self.desynced: dict[str, int] = {}
+        self._member_caps: dict[str, MemberCapabilities] = {}
+        self._capabilities = LuminaireCapabilities.combine([])
+        self._listeners: list[Callable[[], None]] = []
+        self._verify_task: asyncio.Task[None] | None = None
+        self._context: Context | None = None
+        self._transition = 0.0
+        self._command_time = 0.0
+        self._late_corrections: dict[str, int] = {}
+
+    # Capabilities -----------------------------------------------------------
+
+    @property
+    def capabilities(self) -> LuminaireCapabilities:
+        """Return the luminaire capabilities from the bulbs seen so far."""
+        return self._capabilities
+
+    def _refresh_capabilities(self) -> None:
+        for member in self.members:
+            state = self.hass.states.get(member)
+            if _is_available(state):
+                self._member_caps[member] = MemberCapabilities.from_attributes(
+                    state.attributes
+                )  # type: ignore[union-attr]
+        if self._member_caps:
+            self._capabilities = LuminaireCapabilities.combine(
+                self._member_caps.values()
+            )
+
+    def member_capabilities(self, member: str) -> MemberCapabilities:
+        """Return what a bulb can do, as last seen."""
+        return self._member_caps.get(member, MemberCapabilities())
+
+    @property
+    def available_members(self) -> list[str]:
+        """Return the bulbs that can receive a command now."""
+        return [m for m in self.members if _is_available(self.hass.states.get(m))]
+
+    # Listeners --------------------------------------------------------------
+
+    @callback
+    def async_add_listener(self, update: Callable[[], None]) -> Callable[[], None]:
+        """Call update whenever the bulbs or the sync state change."""
+        self._listeners.append(update)
+        return lambda: self._listeners.remove(update)
+
+    @callback
+    def _notify(self) -> None:
+        for update in list(self._listeners):
+            update()
+
+    @callback
+    def async_start(self) -> Callable[[], None]:
+        """Start watching the bulbs; return the function that stops it."""
+        self._refresh_capabilities()
+        unsub = async_track_state_change_event(
+            self.hass, self.members, self._member_changed
+        )
+
+        def stop() -> None:
+            unsub()
+            self._cancel_verification()
+
+        return stop
+
+    # Commands ---------------------------------------------------------------
+
+    async def async_apply(
+        self, target: Target, transition: float | None = None
+    ) -> None:
+        """Send the target to every bulb, then check and retry in the background."""
+        self._cancel_verification()
+        self.target = target
+        self._transition = transition or 0.0
+        self._command_time = time.monotonic()
+        self._context = Context()
+        self._late_corrections = {}
+        self.commands = {
+            member: member_command(target, self.member_capabilities(member), transition)
+            for member in self.members
+        }
+        await asyncio.gather(*(self._send(m) for m in self.available_members))
+        self._verify_task = self.entry.async_create_background_task(
+            self.hass, self._verify(), f"luminaire verify {self.entry.entry_id}"
+        )
+
+    async def async_resync(self) -> None:
+        """Send the current target to every bulb again."""
+        await self.async_apply(self.target)
+
+    async def _send(self, member: str) -> None:
+        command = self.commands.get(member)
+        if command is None:
+            return
+        try:
+            await self.hass.services.async_call(
+                LIGHT_DOMAIN,
+                command.service,
+                {ATTR_ENTITY_ID: member, **command.data},
+                blocking=True,
+                context=self._context,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Command to %s failed: %s", member, err)
+
+    def _mismatched(self) -> list[str]:
+        result = []
+        for member, command in self.commands.items():
+            state = self.hass.states.get(member)
+            if not _is_available(state):
+                continue
+            if not command.matches(state.state, state.attributes):  # type: ignore[union-attr]
+                result.append(member)
+        return result
+
+    def _cancel_verification(self) -> None:
+        if self._verify_task is not None and not self._verify_task.done():
+            self._verify_task.cancel()
+        self._verify_task = None
+
+    async def _verify(self) -> None:
+        """Wait for the bulbs, retry those off target, then report the rest."""
+        await asyncio.sleep(self.verify_delay + self._transition)
+        attempt = 0
+        while (mismatched := self._mismatched()) and attempt < self.retries:
+            attempt += 1
+            _LOGGER.debug("Retry %s for %s", attempt, mismatched)
+            await asyncio.gather(*(self._send(m) for m in mismatched))
+            await asyncio.sleep(self.verify_delay)
+        mismatched = self._mismatched()
+        for member in mismatched:
+            self._mark_desynced(member, attempt)
+        for member in list(self.desynced):
+            if member not in mismatched:
+                self._mark_resynced(member)
+        self._notify()
+
+    # Member state changes ---------------------------------------------------
+
+    @callback
+    def _member_changed(self, event: Event[EventStateChangedData]) -> None:
+        member = event.data["entity_id"]
+        old, new = event.data["old_state"], event.data["new_state"]
+        if _is_available(new):
+            self._member_caps[member] = MemberCapabilities.from_attributes(
+                new.attributes
+            )  # type: ignore[union-attr]
+            self._capabilities = LuminaireCapabilities.combine(
+                self._member_caps.values()
+            )
+        command = self.commands.get(member)
+        if command is not None and _is_available(new):
+            matches = command.matches(new.state, new.attributes)  # type: ignore[union-attr]
+            if not _is_available(old) and old is not None and not matches:
+                # The bulb is back: give it the luminaire's state.
+                self._schedule_send(member)
+            elif not matches and self._in_late_window() and not self._verifying():
+                # A late state that contradicts the last command (e.g. a turn on
+                # that arrived after the turn off): correct it.
+                count = self._late_corrections.get(member, 0)
+                if count < self.retries:
+                    self._late_corrections[member] = count + 1
+                    self._schedule_send(member)
+            elif matches and member in self.desynced:
+                self._mark_resynced(member)
+        self._notify()
+
+    def _verifying(self) -> bool:
+        return self._verify_task is not None and not self._verify_task.done()
+
+    def _in_late_window(self) -> bool:
+        elapsed = time.monotonic() - self._command_time
+        return elapsed < self.verify_delay + self._transition + LATE_STATE_WINDOW
+
+    @callback
+    def _schedule_send(self, member: str) -> None:
+        self.entry.async_create_background_task(
+            self.hass, self._send(member), f"luminaire resend {member}"
+        )
+
+    # Sync reporting ---------------------------------------------------------
+
+    def _mark_desynced(self, member: str, retries: int) -> None:
+        state = self.hass.states.get(member)
+        command = self.commands[member]
+        self.desynced[member] = retries
+        _LOGGER.warning(
+            "%s did not follow %s after %s retries", member, self.entity_id, retries
+        )
+        self.hass.bus.async_fire(
+            EVENT_MEMBER_DESYNCED,
+            {
+                "luminaire": self.entity_id,
+                "member": member,
+                "expected": {
+                    "state": "on" if command.expected_on else "off",
+                    **_brightness(command.expected_brightness),
+                },
+                "actual": {
+                    "state": state.state if state else None,
+                    **_brightness(
+                        state.attributes.get(ATTR_BRIGHTNESS) if state else None
+                    ),
+                },
+                "retries": retries,
+            },
+        )
+
+    def _mark_resynced(self, member: str) -> None:
+        self.desynced.pop(member, None)
+        self.hass.bus.async_fire(
+            EVENT_MEMBER_RESYNCED, {"luminaire": self.entity_id, "member": member}
+        )
+
+    def diagnostics(self) -> dict[str, Any]:
+        """Return the controller state for diagnostics."""
+        return {
+            "target": self.target.__dict__,
+            "capabilities": {
+                "color_modes": sorted(self._capabilities.color_modes),
+                "min_kelvin": self._capabilities.min_kelvin,
+                "max_kelvin": self._capabilities.max_kelvin,
+            },
+            "commands": {
+                member: {"service": c.service, "data": c.data}
+                for member, c in self.commands.items()
+            },
+            "desynced": self.desynced,
+            "verifying": self._verifying(),
+        }
+
+
+def _brightness(value: int | None) -> dict[str, int]:
+    return {} if value is None else {ATTR_BRIGHTNESS: value}

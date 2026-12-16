@@ -16,6 +16,7 @@ import sys
 SECTIONS = ("English", "Français")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 EMPTY_BULLET = re.compile(r"^\s*[-*]\s*$")
+RULE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
 
 
 def split_sections(body: str) -> dict[str, list[str]]:
@@ -24,6 +25,10 @@ def split_sections(body: str) -> dict[str, list[str]]:
     sections: dict[str, list[str]] = {}
     current: str | None = None
     for line in body.split("\n"):
+        if RULE.match(line):
+            # A horizontal rule ends the notes (signatures, footers).
+            current = None
+            continue
         match = re.match(r"^##\s+(.+?)\s*$", line)
         if match and not line.startswith("###"):
             title = match.group(1)

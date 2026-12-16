@@ -48,6 +48,8 @@ def test_filled_notes_are_extracted() -> None:
     assert "- Lumière luminaire." in result.stdout
     assert "### Fixes" not in result.stdout
     assert "<!--" not in result.stdout
+    assert "Changements cassants" not in result.stdout
+    assert "Generated" not in result.stdout
 
 
 @pytest.mark.parametrize(

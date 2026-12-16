@@ -11,8 +11,9 @@ lumière fiable, un **luminaire** :
 - elle envoie l'ordre à chaque ampoule et **vérifie que chacune l'a suivi**,
   en relançant celles qui ne l'ont pas fait.
 
-> **État : en développement.** Les versions 0.0.x ne posent que le dépôt et
-> l'assistant de configuration ; la lumière du luminaire arrive en 0.1.
+> **État : premières versions (0.0.x).** La lumière du luminaire fonctionne :
+> un ordre par ampoule, vérification et relances, même niveau pour toutes les
+> ampoules, ampoules masquées. Testez-la d'abord sur un groupe peu critique.
 
 ## Feuille de route
 

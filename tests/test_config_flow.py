@@ -6,11 +6,18 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.luminaire.const import CONF_MEMBERS, DOMAIN
+from custom_components.luminaire.const import (
+    CONF_HIDE_MEMBERS,
+    CONF_MEMBERS,
+    CONF_RETRIES,
+    CONF_VERIFY_DELAY,
+    DOMAIN,
+)
 
-MEMBERS = ["light.kitchen_pendant_left", "light.kitchen_pendant_right"]
+from .conftest import MEMBERS
 
 
 async def _start(hass: HomeAssistant) -> str:
@@ -33,7 +40,12 @@ async def test_create_luminaire(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Kitchen pendant"
     assert result["data"] == {CONF_NAME: "Kitchen pendant"}
-    assert result["options"] == {CONF_MEMBERS: MEMBERS}
+    assert result["options"] == {
+        CONF_MEMBERS: MEMBERS,
+        CONF_HIDE_MEMBERS: True,
+        CONF_VERIFY_DELAY: 5.0,
+        CONF_RETRIES: 2,
+    }
 
 
 async def test_needs_two_bulbs(hass: HomeAssistant) -> None:
@@ -69,15 +81,45 @@ async def test_duplicate_name(hass: HomeAssistant) -> None:
     assert result["reason"] == "already_configured"
 
 
-async def test_setup_and_unload(hass: HomeAssistant) -> None:
-    """An entry sets up and unloads cleanly."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={CONF_NAME: "Kitchen pendant"},
-        options={CONF_MEMBERS: MEMBERS},
+async def test_options_flow(hass: HomeAssistant, luminaire: MockConfigEntry) -> None:
+    """Options change the checks; the luminaire itself cannot be a member."""
+    result = await hass.config_entries.options.async_init(luminaire.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    user_input = {
+        CONF_MEMBERS: [*MEMBERS, "light.kitchen_pendant"],
+        CONF_HIDE_MEMBERS: False,
+        CONF_VERIFY_DELAY: 3,
+        CONF_RETRIES: 1,
+    }
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    assert entry.state is config_entries.ConfigEntryState.LOADED
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    assert entry.state is config_entries.ConfigEntryState.NOT_LOADED
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert luminaire.options == {
+        CONF_MEMBERS: MEMBERS,
+        CONF_HIDE_MEMBERS: False,
+        CONF_VERIFY_DELAY: 3.0,
+        CONF_RETRIES: 1,
+    }
+    assert luminaire.state is config_entries.ConfigEntryState.LOADED
+    # Bulbs are shown again once hiding is turned off.
+    registry = er.async_get(hass)
+    assert all(registry.async_get(m).hidden_by is None for m in MEMBERS)
+
+
+async def test_options_need_two_bulbs(
+    hass: HomeAssistant, luminaire: MockConfigEntry
+) -> None:
+    """Options refuse a luminaire with a single bulb."""
+    result = await hass.config_entries.options.async_init(luminaire.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            CONF_MEMBERS: MEMBERS[:1],
+            CONF_HIDE_MEMBERS: True,
+            CONF_VERIFY_DELAY: 5,
+            CONF_RETRIES: 2,
+        },
+    )
+    assert result["errors"] == {CONF_MEMBERS: "not_enough_members"}

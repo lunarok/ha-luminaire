@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "desynced": {
+        "default": "mdi:lightbulb-group-outline",
+        "state": {
+          "on": "mdi:lightbulb-alert-outline"
+        }
+      }
+    }
+  },
+  "services": {
+    "resync": {
+      "service": "mdi:sync"
+    }
+  }
+}

@@ -6,20 +6,79 @@
         "description": "A luminaire is one light that drives several bulbs and checks that each of them followed the command. [Documentation]({docs_url})",
         "data": {
           "name": "Name",
-          "members": "Bulbs"
+          "members": "Bulbs",
+          "hide_members": "Hide the bulbs",
+          "verify_delay": "Check delay",
+          "retries": "Retries"
         },
         "data_description": {
           "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
-          "members": "The lights that make up this luminaire. Pick at least two."
+          "members": "The lights that make up this luminaire. Pick at least two.",
+          "hide_members": "Hide the bulbs so that only the luminaire shows up in dashboards and voice assistants. Kept hidden even if something shows them again.",
+          "verify_delay": "How long to wait, after each command and its transition, before checking each bulb.",
+          "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync."
         }
       }
     },
     "error": {
       "name_required": "Enter a name.",
-      "not_enough_members": "Pick at least two bulbs."
+      "not_enough_members": "Pick at least two bulbs, other than this luminaire."
     },
     "abort": {
       "already_configured": "A luminaire with this name already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Luminaire settings",
+        "description": "[Documentation]({docs_url})",
+        "data": {
+          "members": "Bulbs",
+          "hide_members": "Hide the bulbs",
+          "verify_delay": "Check delay",
+          "retries": "Retries"
+        },
+        "data_description": {
+          "members": "The lights that make up this luminaire. Pick at least two.",
+          "hide_members": "Hide the bulbs so that only the luminaire shows up in dashboards and voice assistants. Kept hidden even if something shows them again.",
+          "verify_delay": "How long to wait, after each command and its transition, before checking each bulb.",
+          "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync."
+        }
+      }
+    },
+    "error": {
+      "not_enough_members": "Pick at least two bulbs, other than this luminaire."
+    }
+  },
+  "entity": {
+    "light": {
+      "luminaire": {
+        "state_attributes": {
+          "members": {
+            "name": "Bulbs"
+          },
+          "desynced": {
+            "name": "Bulbs out of sync"
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "desynced": {
+        "name": "Bulbs out of sync",
+        "state_attributes": {
+          "members": {
+            "name": "Bulbs"
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "resync": {
+      "name": "Resync",
+      "description": "Sends the luminaire's state to every bulb again."
     }
   }
 }
