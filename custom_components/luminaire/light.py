@@ -69,7 +69,7 @@ class LuminaireLight(LuminaireEntity, LightEntity, RestoreEntity):
     @property
     def available(self) -> bool:
         """Stay usable as long as one bulb is."""
-        return bool(self.controller.available_members)
+        return self.controller.is_available
 
     @property
     def is_on(self) -> bool:

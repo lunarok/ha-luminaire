@@ -21,6 +21,8 @@ CONF_NO_TRANSITION_ON: Final = "no_transition_on"
 CONF_START_LEVEL: Final = "start_level"
 CONF_STANDBY_WATTS: Final = "standby_watts"
 CONF_ESTIMATE_POWER: Final = "estimate_power"
+CONF_EXTERNAL_CHANGES: Final = "external_changes"
+CONF_MAX_UNAVAILABLE: Final = "max_unavailable"
 CONF_GROUP: Final = "group"
 CONF_CONFIRM: Final = "confirm"
 CONF_TAKEOVER: Final = "takeover"
@@ -34,6 +36,11 @@ DEFAULT_MIN_LEVEL: Final = 1.0
 DEFAULT_GAMMA: Final = 1.0
 DEFAULT_STANDBY_WATTS: Final = 0.5
 DEFAULT_ESTIMATE_POWER: Final = True
+EXTERNAL_RESTORE: Final = "restore"
+EXTERNAL_FOLLOW: Final = "follow"
+EXTERNAL_IGNORE: Final = "ignore"
+EXTERNAL_CHANGES: Final = (EXTERNAL_RESTORE, EXTERNAL_FOLLOW, EXTERNAL_IGNORE)
+DEFAULT_EXTERNAL_CHANGES: Final = EXTERNAL_RESTORE
 # Pause between the start level and the target level, so bulbs see two commands.
 START_LEVEL_DELAY: Final = 0.5
 # Light output of a LED bulb per watt, used when only the power is known.

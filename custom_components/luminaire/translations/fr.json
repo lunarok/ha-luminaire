@@ -20,7 +20,9 @@
           "retries": "Relances",
           "distribution": "Répartition de la luminosité",
           "low_level": "Bas niveau : éteindre une partie des ampoules",
-          "estimate_power": "Estimer la puissance et l'énergie"
+          "estimate_power": "Estimer la puissance et l'énergie",
+          "external_changes": "Ampoule modifiée ailleurs",
+          "max_unavailable": "Ampoules indisponibles tolérées"
         },
         "data_description": {
           "name": "Nom de la lumière affichée par Home Assistant, par exemple « Suspension cuisine ».",
@@ -30,7 +32,9 @@
           "retries": "Nombre de fois où l'ordre est renvoyé à une ampoule qui ne l'a pas suivi, avant de la signaler désynchronisée.",
           "distribution": "Façon de répartir la luminosité entre les ampoules. Même flux donne à chaque ampoule la même quantité de lumière, pour des ampoules de puissances différentes ; il faut le flux de chaque ampoule (Configurer > Réglages d'une ampoule). Automatique choisit même flux quand les flux sont connus et différents.",
           "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer.",
-          "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc."
+          "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc.",
+          "external_changes": "Que faire quand une ampoule change sans ordre du luminaire (télécommande liée à l'ampoule, son application, un rebond). Remettre la replace dans l'état du luminaire ; suivre fait adopter le changement par tout le luminaire ; ignorer la laisse ainsi.",
+          "max_unavailable": "Le luminaire devient indisponible quand plus d'ampoules que ce nombre sont indisponibles. Laissez vide pour le garder utilisable tant qu'une ampoule l'est."
         }
       },
       "takeover": {
@@ -85,7 +89,9 @@
           "retries": "Relances",
           "distribution": "Répartition de la luminosité",
           "low_level": "Bas niveau : éteindre une partie des ampoules",
-          "estimate_power": "Estimer la puissance et l'énergie"
+          "estimate_power": "Estimer la puissance et l'énergie",
+          "external_changes": "Ampoule modifiée ailleurs",
+          "max_unavailable": "Ampoules indisponibles tolérées"
         },
         "data_description": {
           "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux. L'ordre compte en mode bas niveau : les premières ampoules restent allumées le plus longtemps.",
@@ -94,7 +100,9 @@
           "retries": "Nombre de fois où l'ordre est renvoyé à une ampoule qui ne l'a pas suivi, avant de la signaler désynchronisée.",
           "distribution": "Façon de répartir la luminosité entre les ampoules. Même flux donne à chaque ampoule la même quantité de lumière, pour des ampoules de puissances différentes ; il faut le flux de chaque ampoule (Configurer > Réglages d'une ampoule). Automatique choisit même flux quand les flux sont connus et différents.",
           "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer.",
-          "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc."
+          "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc.",
+          "external_changes": "Que faire quand une ampoule change sans ordre du luminaire (télécommande liée à l'ampoule, son application, un rebond). Remettre la replace dans l'état du luminaire ; suivre fait adopter le changement par tout le luminaire ; ignorer la laisse ainsi.",
+          "max_unavailable": "Le luminaire devient indisponible quand plus d'ampoules que ce nombre sont indisponibles. Laissez vide pour le garder utilisable tant qu'une ampoule l'est."
         }
       },
       "bulb": {
@@ -180,6 +188,17 @@
       },
       "energy": {
         "name": "Énergie"
+      },
+      "available_bulbs": {
+        "name": "Ampoules disponibles",
+        "state_attributes": {
+          "total": {
+            "name": "Total"
+          },
+          "unavailable": {
+            "name": "Ampoules indisponibles"
+          }
+        }
       }
     }
   },
@@ -195,6 +214,13 @@
         "auto": "Automatique",
         "same_level": "Même niveau",
         "same_flux": "Même flux"
+      }
+    },
+    "external_changes": {
+      "options": {
+        "restore": "Remettre l'état du luminaire",
+        "follow": "Suivre le changement",
+        "ignore": "Ignorer"
       }
     }
   },

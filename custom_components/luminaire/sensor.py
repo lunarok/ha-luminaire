@@ -11,7 +11,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
@@ -32,11 +32,38 @@ async def async_setup_entry(
     entry: LuminaireConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the power and energy sensors, unless turned off in the options."""
-    if not entry.options.get(CONF_ESTIMATE_POWER, DEFAULT_ESTIMATE_POWER):
-        return
+    """Add the available bulbs sensor, and power and energy unless turned off."""
     controller = entry.runtime_data
-    async_add_entities([PowerSensor(controller), EnergySensor(controller)])
+    entities: list[SensorEntity] = [AvailableSensor(controller)]
+    if entry.options.get(CONF_ESTIMATE_POWER, DEFAULT_ESTIMATE_POWER):
+        entities += [PowerSensor(controller), EnergySensor(controller)]
+    async_add_entities(entities)
+
+
+class AvailableSensor(LuminaireEntity, SensorEntity):
+    """Number of bulbs that can receive a command."""
+
+    _attr_translation_key = "available_bulbs"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, controller: LuminaireController) -> None:
+        """Create the available bulbs sensor."""
+        super().__init__(controller, "available_bulbs")
+
+    @property
+    def native_value(self) -> int:
+        """Return how many bulbs are available."""
+        return len(self.controller.available_members)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the total and the unavailable bulbs."""
+        available = set(self.controller.available_members)
+        return {
+            "total": len(self.controller.members),
+            "unavailable": [m for m in self.controller.members if m not in available],
+        }
 
 
 def luminaire_power(controller: LuminaireController) -> tuple[float, list[str]]:

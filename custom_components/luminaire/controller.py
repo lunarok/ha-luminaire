@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import replace
 import logging
 import time
 from typing import Any
@@ -36,6 +37,8 @@ from .const import (
     DOMAIN,
     EVENT_MEMBER_DESYNCED,
     EVENT_MEMBER_RESYNCED,
+    EXTERNAL_FOLLOW,
+    EXTERNAL_RESTORE,
     LATE_STATE_WINDOW,
     LED_LUMENS_PER_WATT,
     START_LEVEL_DELAY,
@@ -70,6 +73,8 @@ class LuminaireController:
         distribution: Distribution = Distribution.AUTO,
         low_level: bool = True,
         bulbs: dict[str, dict[str, Any]] | None = None,
+        external_changes: str = EXTERNAL_RESTORE,
+        max_unavailable: int | None = None,
     ) -> None:
         """Initialise the controller; call async_start to begin watching bulbs."""
         self.hass = hass
@@ -80,6 +85,8 @@ class LuminaireController:
         self.distribution = distribution
         self.low_level = low_level
         self.bulb_settings = bulbs or {}
+        self.external_changes = external_changes
+        self.max_unavailable = max_unavailable
         self.levels: dict[str, float | None] = {}
         self.target = Target()
         self.entity_id: str | None = None
@@ -322,9 +329,48 @@ class LuminaireController:
                 if count < self.retries:
                     self._late_corrections[member] = count + 1
                     self._schedule_send(member)
-            elif matches and member in self.desynced:
-                self._mark_resynced(member)
+            elif not matches and not self._verifying():
+                self._external_change(member, new)  # type: ignore[arg-type]
+            elif matches:
+                self._late_corrections.pop(member, None)
+                if member in self.desynced:
+                    self._mark_resynced(member)
         self._notify()
+
+    @callback
+    def _external_change(self, member: str, new: State) -> None:
+        """Handle a bulb changed by something else than the luminaire."""
+        if self.external_changes == EXTERNAL_RESTORE:
+            count = self._late_corrections.get(member, 0)
+            if count < self.retries:
+                self._late_corrections[member] = count + 1
+                _LOGGER.debug(
+                    "%s changed outside %s: restoring", member, self.entity_id
+                )
+                self._schedule_send(member)
+        elif self.external_changes == EXTERNAL_FOLLOW:
+            target = replace(self.target, is_on=new.state == "on")
+            brightness = new.attributes.get(ATTR_BRIGHTNESS)
+            if (
+                target.is_on
+                and brightness
+                and self.effective_distribution == Distribution.SAME_LEVEL
+            ):
+                target.brightness = brightness
+            _LOGGER.debug("%s changed outside %s: following", member, self.entity_id)
+            self.entry.async_create_background_task(
+                self.hass, self.async_apply(target), f"luminaire follow {member}"
+            )
+
+    @property
+    def is_available(self) -> bool:
+        """Tell whether the luminaire is usable, given its unavailable bulbs."""
+        available = len(self.available_members)
+        if not available:
+            return False
+        if self.max_unavailable is None:
+            return True
+        return len(self.members) - available <= self.max_unavailable
 
     def _verifying(self) -> bool:
         return self._verify_task is not None and not self._verify_task.done()
