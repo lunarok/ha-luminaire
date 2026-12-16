@@ -21,6 +21,7 @@ from .const import (
     CONF_BULBS,
     CONF_CONFIRM,
     CONF_DISTRIBUTION,
+    CONF_ESTIMATE_POWER,
     CONF_GAMMA,
     CONF_GROUP,
     CONF_HIDE_MEMBERS,
@@ -31,16 +32,19 @@ from .const import (
     CONF_MIN_LEVEL,
     CONF_NO_TRANSITION_ON,
     CONF_RETRIES,
+    CONF_STANDBY_WATTS,
     CONF_START_LEVEL,
     CONF_TAKEOVER,
     CONF_VERIFY_DELAY,
     CONF_WATTS,
     DEFAULT_DISTRIBUTION,
+    DEFAULT_ESTIMATE_POWER,
     DEFAULT_GAMMA,
     DEFAULT_HIDE_MEMBERS,
     DEFAULT_LOW_LEVEL,
     DEFAULT_MIN_LEVEL,
     DEFAULT_RETRIES,
+    DEFAULT_STANDBY_WATTS,
     DEFAULT_VERIFY_DELAY,
     DOCS_LANGUAGES,
     DOCS_URL,
@@ -85,6 +89,9 @@ OPTIONS_SCHEMA = vol.Schema(
         ),
         vol.Required(
             CONF_LOW_LEVEL, default=DEFAULT_LOW_LEVEL
+        ): selector.BooleanSelector(),
+        vol.Required(
+            CONF_ESTIMATE_POWER, default=DEFAULT_ESTIMATE_POWER
         ): selector.BooleanSelector(),
     }
 )
@@ -134,6 +141,17 @@ BULB_SCHEMA = vol.Schema(
             )
         ),
         vol.Required(CONF_NO_TRANSITION_ON, default=False): selector.BooleanSelector(),
+        vol.Required(
+            CONF_STANDBY_WATTS, default=DEFAULT_STANDBY_WATTS
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0,
+                max=10,
+                step=0.1,
+                unit_of_measurement="W",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
         vol.Optional(CONF_START_LEVEL): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=1,
@@ -173,6 +191,7 @@ def _validate_options(
         CONF_RETRIES: int(user_input[CONF_RETRIES]),
         CONF_DISTRIBUTION: user_input[CONF_DISTRIBUTION],
         CONF_LOW_LEVEL: user_input[CONF_LOW_LEVEL],
+        CONF_ESTIMATE_POWER: user_input[CONF_ESTIMATE_POWER],
     }
     return options, errors
 
@@ -276,6 +295,7 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_RETRIES: DEFAULT_RETRIES,
                         CONF_DISTRIBUTION: DEFAULT_DISTRIBUTION,
                         CONF_LOW_LEVEL: DEFAULT_LOW_LEVEL,
+                        CONF_ESTIMATE_POWER: DEFAULT_ESTIMATE_POWER,
                     },
                 )
 

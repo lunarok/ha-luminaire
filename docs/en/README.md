@@ -89,6 +89,7 @@ bulbs so that the one to keep (for example the middle one) comes first.
 | Dimming curve | 1 for a linear bulb; above 1 if it looks too bright at low levels compared with the others, below 1 if too dim | 1.0 |
 | Temperature offset (K) | Added to the colour temperature sent to this bulb, to match brands visually (e.g. -200 K if it looks cooler) | 0 |
 | Turn on without transition | For controllers (LED strips) that stay dark when turned on from off with a transition | off |
+| Standby power (W) | Drawn when the bulb is off but powered, for the energy estimate | 0.5 |
 | Start level (%) | Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down | empty |
 
 To find a bulb's light output, look for "lm" on the box or the bulb, or in the
@@ -111,6 +112,18 @@ command again, up to the number of retries.
   *Settings > Repairs*. When it follows again, a
   `luminaire_member_resynced` event is fired and the repair goes away.
 
+## Power and energy
+
+With *Estimate power and energy* (on by default), the luminaire gets a power
+sensor (W) and an energy sensor (kWh). For each bulb: standby power when off,
+and when on, standby plus the rated power above it in proportion to the
+brightness reported by the bulb; nothing when unavailable (power cut). The rated
+power is the bulb's *Power* setting, or its light output at 100 lm per watt.
+Bulbs with neither are listed in `bulbs_without_power` and count as 0.
+
+To replace a Powercalc sensor without losing history, keep both for a while,
+then remove the Powercalc one, or give the luminaire's sensor its entity id.
+
 ## Hidden bulbs
 
 With *Hide the bulbs*, the bulbs are hidden (by the integration) and kept hidden
@@ -123,6 +136,8 @@ another luminaire still hides them. Bulbs you hid yourself are left alone.
 | Entity | Meaning |
 |---|---|
 | `light.<name>` | The luminaire. Attributes: `members`, `member_levels`, `distribution`, `desynced` |
+| `sensor.<name>_power` | Estimated power (W). Attribute: `bulbs_without_power` |
+| `sensor.<name>_energy` | Estimated energy (kWh), for the Energy dashboard |
 | `binary_sensor.<name>_bulbs_out_of_sync` | On when a bulb did not follow after the retries. Attribute: `members` |
 
 ## Actions

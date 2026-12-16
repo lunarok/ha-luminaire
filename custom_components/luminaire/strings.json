@@ -19,7 +19,8 @@
           "verify_delay": "Check delay",
           "retries": "Retries",
           "distribution": "Brightness split",
-          "low_level": "Low level: turn some bulbs off"
+          "low_level": "Low level: turn some bulbs off",
+          "estimate_power": "Estimate power and energy"
         },
         "data_description": {
           "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
@@ -28,7 +29,8 @@
           "verify_delay": "How long to wait, after each command and its transition, before checking each bulb.",
           "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync.",
           "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
-          "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light."
+          "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light.",
+          "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc."
         }
       },
       "takeover": {
@@ -82,7 +84,8 @@
           "verify_delay": "Check delay",
           "retries": "Retries",
           "distribution": "Brightness split",
-          "low_level": "Low level: turn some bulbs off"
+          "low_level": "Low level: turn some bulbs off",
+          "estimate_power": "Estimate power and energy"
         },
         "data_description": {
           "members": "The lights that make up this luminaire. Pick at least two. The order counts in low level mode: the first bulbs stay on longest.",
@@ -90,7 +93,8 @@
           "verify_delay": "How long to wait, after each command and its transition, before checking each bulb.",
           "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync.",
           "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
-          "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light."
+          "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light.",
+          "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc."
         }
       },
       "bulb": {
@@ -112,16 +116,18 @@
           "gamma": "Dimming curve",
           "kelvin_offset": "Temperature offset",
           "no_transition_on": "Turn on without transition",
-          "start_level": "Start level"
+          "start_level": "Start level",
+          "standby_watts": "Standby power"
         },
         "data_description": {
           "lumens": "Light output at full brightness, on the box or the bulb (lumens).",
-          "watts": "Power of the bulb, used when the light output is unknown (counted as 100 lm per watt for an LED).",
+          "watts": "Rated power of the bulb, for the power estimate; also used for the split when the light output is unknown (counted as 100 lm per watt for an LED).",
           "min_level": "Below this level the bulb does not light reliably.",
           "gamma": "1 for a linear bulb. Above 1 if the bulb looks too bright at low levels compared with the others, below 1 if it looks too dim.",
           "kelvin_offset": "Added to the colour temperature sent to this bulb, to match bulbs of different brands visually (for example -200 K if it looks cooler than the others).",
           "no_transition_on": "For controllers that stay dark when turned on from off with a transition: the transition is dropped when this bulb is turned on.",
-          "start_level": "Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down to the target."
+          "start_level": "Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down to the target.",
+          "standby_watts": "Power drawn by the bulb when it is off but powered, for the energy estimate."
         }
       }
     },
@@ -161,6 +167,19 @@
             "name": "Bulbs"
           }
         }
+      }
+    },
+    "sensor": {
+      "power": {
+        "name": "Power",
+        "state_attributes": {
+          "bulbs_without_power": {
+            "name": "Bulbs without power setting"
+          }
+        }
+      },
+      "energy": {
+        "name": "Energy"
       }
     }
   },
