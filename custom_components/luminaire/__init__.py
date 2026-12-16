@@ -43,6 +43,7 @@ from .const import (
     DEFAULT_WHITE_IN_COLOR,
     DOMAIN,
     RANGE_UNION,
+    RANGE_UNION_WHITE,
 )
 from .controller import LuminaireController
 from .distribution import Distribution
@@ -93,7 +94,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
             else None
         ),
         union=options.get(CONF_TEMPERATURE_RANGE, DEFAULT_TEMPERATURE_RANGE)
-        == RANGE_UNION,
+        in (RANGE_UNION, RANGE_UNION_WHITE),
+        keep_white=options.get(CONF_TEMPERATURE_RANGE) == RANGE_UNION_WHITE,
         white_in_color=options.get(CONF_WHITE_IN_COLOR, DEFAULT_WHITE_IN_COLOR),
         radio_group=options.get(CONF_RADIO_GROUP) or None,
     )

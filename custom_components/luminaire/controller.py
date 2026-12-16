@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from collections.abc import Callable
 from dataclasses import replace
 import logging
+import statistics
 import time
 from typing import Any
 
-from homeassistant.components.light import ATTR_BRIGHTNESS, DOMAIN as LIGHT_DOMAIN
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_COLOR_TEMP_KELVIN,
+    DOMAIN as LIGHT_DOMAIN,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import (
@@ -25,13 +31,19 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
+    CONF_BULB_VERIFY_DELAY,
+    CONF_COOL_OFFSET,
     CONF_GAMMA,
     CONF_KELVIN_OFFSET,
     CONF_LUMENS,
     CONF_MIN_LEVEL,
     CONF_NO_TRANSITION_ON,
+    CONF_REAL_MAX_KELVIN,
+    CONF_REAL_MIN_KELVIN,
     CONF_START_LEVEL,
+    CONF_WARM_OFFSET,
     CONF_WATTS,
+    COOL_POINT_KELVIN,
     DEFAULT_GAMMA,
     DEFAULT_MIN_LEVEL,
     DOMAIN,
@@ -41,11 +53,17 @@ from .const import (
     EXTERNAL_RESTORE,
     IDENTIFY_BLINKS,
     IDENTIFY_HALF_PERIOD,
+    KELVIN_MISMATCH,
     LATE_STATE_WINDOW,
     LED_LUMENS_PER_WATT,
+    RESPONSE_MARGIN,
+    RESPONSE_MAX_DELAY,
+    RESPONSE_MIN_SAMPLES,
+    RESPONSE_SAMPLES,
     SEND_GROUP,
     SEND_UNICAST,
     START_LEVEL_DELAY,
+    WARM_POINT_KELVIN,
     WHITE_IN_COLOR_TEMPERATURE,
 )
 from .distribution import BulbProfile, Distribution, distribute, effective_mode
@@ -59,6 +77,10 @@ from .model import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _int_or_none(value: Any) -> int | None:
+    return None if value is None else int(value)
 
 
 def _is_available(state: State | None) -> bool:
@@ -83,6 +105,7 @@ class LuminaireController:
         union: bool = False,
         white_in_color: str = WHITE_IN_COLOR_TEMPERATURE,
         radio_group: str | None = None,
+        keep_white: bool = False,
     ) -> None:
         """Initialise the controller; call async_start to begin watching bulbs."""
         self.hass = hass
@@ -98,6 +121,10 @@ class LuminaireController:
         self.union = union
         self.white_in_color = white_in_color
         self.radio_group = radio_group
+        self.keep_white = keep_white
+        self._sent_at: dict[str, float] = {}
+        self._responses: dict[str, deque[float]] = {}
+        self.kelvin_mismatches: dict[str, dict[str, int]] = {}
         self.last_send: str | None = None
         self._overrides: dict[str, float] = {}
         self._identifying: set[str] = set()
@@ -126,13 +153,25 @@ class LuminaireController:
         for member in self.members:
             state = self.hass.states.get(member)
             if _is_available(state):
-                self._member_caps[member] = MemberCapabilities.from_attributes(
-                    state.attributes
-                )  # type: ignore[union-attr]
+                self._member_caps[member] = self._read_capabilities(member, state)  # type: ignore[arg-type]
         if self._member_caps:
             self._capabilities = LuminaireCapabilities.combine(
                 self._member_caps.values(), self.union
             )
+
+    def _read_capabilities(self, member: str, state: State) -> MemberCapabilities:
+        """Read what a bulb can do, with the real range set in its settings."""
+        caps = MemberCapabilities.from_attributes(state.attributes)
+        settings = self.bulb_settings.get(member, {})
+        low = settings.get(CONF_REAL_MIN_KELVIN)
+        high = settings.get(CONF_REAL_MAX_KELVIN)
+        if caps.color_temp and (low or high):
+            caps = replace(
+                caps,
+                min_kelvin=int(low) if low else caps.min_kelvin,
+                max_kelvin=int(high) if high else caps.max_kelvin,
+            )
+        return caps
 
     def member_capabilities(self, member: str) -> MemberCapabilities:
         """Return what a bulb can do, as last seen."""
@@ -206,6 +245,7 @@ class LuminaireController:
         self._context = Context()
         self._late_corrections = {}
         self._overrides = {}
+        self._sent_at = {}
         self.levels = dict(
             zip(
                 self.members,
@@ -227,6 +267,7 @@ class LuminaireController:
                 self.tuning(member),
                 self._member_is_on(member),
                 self.white_in_color,
+                self.keep_white,
             )
             for member in self.members
         }
@@ -248,6 +289,9 @@ class LuminaireController:
         """Send the commands: once to the radio group when they are all alike."""
         if (command := self._group_command()) is not None:
             self.last_send = SEND_GROUP
+            now = time.monotonic()
+            for member in self.available_members:
+                self._sent_at.setdefault(member, now)
             try:
                 await self.hass.services.async_call(
                     LIGHT_DOMAIN,
@@ -335,7 +379,47 @@ class LuminaireController:
             kelvin_offset=int(settings.get(CONF_KELVIN_OFFSET, 0)),
             no_transition_on=bool(settings.get(CONF_NO_TRANSITION_ON, False)),
             start_level=start / 100 if start else None,
+            warm_offset=_int_or_none(settings.get(CONF_WARM_OFFSET)),
+            cool_offset=_int_or_none(settings.get(CONF_COOL_OFFSET)),
+            warm_kelvin=WARM_POINT_KELVIN,
+            cool_kelvin=COOL_POINT_KELVIN,
         )
+
+    # Response times ---------------------------------------------------------
+
+    def learned_delay(self, member: str) -> float | None:
+        """Return the delay learned from the bulb's last confirmations."""
+        samples = self._responses.get(member)
+        if not samples or len(samples) < RESPONSE_MIN_SAMPLES:
+            return None
+        return min(RESPONSE_MAX_DELAY, statistics.median(samples) * RESPONSE_MARGIN)
+
+    def member_delay(self, member: str) -> float:
+        """Return how long to wait for a bulb before checking it."""
+        own = self.bulb_settings.get(member, {}).get(CONF_BULB_VERIFY_DELAY)
+        delay = float(own) if own else self.verify_delay
+        learned = self.learned_delay(member)
+        return max(delay, learned) if learned is not None else delay
+
+    def _check_delay(self, members: list[str]) -> float:
+        return max((self.member_delay(m) for m in members), default=self.verify_delay)
+
+    @callback
+    def _record_response(self, member: str, new: State) -> None:
+        """Learn how long the bulb took to confirm, and note a temperature gap."""
+        if (sent := self._sent_at.pop(member, None)) is not None:
+            elapsed = time.monotonic() - sent - self._transition
+            if 0 <= elapsed <= RESPONSE_MAX_DELAY:
+                self._responses.setdefault(
+                    member, deque(maxlen=RESPONSE_SAMPLES)
+                ).append(elapsed)
+        command = self.commands.get(member)
+        asked = command.data.get(ATTR_COLOR_TEMP_KELVIN) if command else None
+        got = new.attributes.get(ATTR_COLOR_TEMP_KELVIN)
+        if asked and got and abs(got - asked) > KELVIN_MISMATCH:
+            self.kelvin_mismatches[member] = {"sent": asked, "reported": got}
+        elif asked and got:
+            self.kelvin_mismatches.pop(member, None)
 
     def _live_command(
         self, member: str, transition: float | None = None
@@ -352,6 +436,7 @@ class LuminaireController:
             self.tuning(member),
             self._member_is_on(member),
             self.white_in_color,
+            self.keep_white,
         )
 
     async def _send(self, member: str, transition: float | None = None) -> None:
@@ -370,6 +455,8 @@ class LuminaireController:
                     context=self._context,
                 )
                 await asyncio.sleep(START_LEVEL_DELAY)
+            # Time the first send: a slow bulb may answer it after a retry.
+            self._sent_at.setdefault(member, time.monotonic())
             await self.hass.services.async_call(
                 LIGHT_DOMAIN,
                 command.service,
@@ -397,14 +484,26 @@ class LuminaireController:
 
     async def _verify(self) -> None:
         """Wait for the bulbs, retry those off target, then report the rest."""
-        await asyncio.sleep(self.verify_delay + self._transition)
+        # Wait for the slowest bulb, as set or as learned from its answers.
+        await asyncio.sleep(
+            self._check_delay(self.available_members) + self._transition
+        )
+        mismatched = self._mismatched()
+        for member in self.members:
+            if member not in mismatched:
+                # Already in state, with no change to time: do not learn from it.
+                self._sent_at.pop(member, None)
         attempt = 0
-        while (mismatched := self._mismatched()) and attempt < self.retries:
+        while mismatched and attempt < self.retries:
             attempt += 1
             _LOGGER.debug("Retry %s for %s", attempt, mismatched)
             await asyncio.gather(*(self._send(m) for m in mismatched))
-            await asyncio.sleep(self.verify_delay)
-        mismatched = self._mismatched()
+            await asyncio.sleep(self._check_delay(mismatched))
+            mismatched = self._mismatched()
+        if mismatched:
+            # Grace period before reporting: a late answer is not a desync.
+            await asyncio.sleep(self._check_delay(mismatched))
+            mismatched = self._mismatched()
         for member in mismatched:
             self._mark_desynced(member, attempt)
         for member in list(self.desynced):
@@ -419,9 +518,7 @@ class LuminaireController:
         member = event.data["entity_id"]
         old, new = event.data["old_state"], event.data["new_state"]
         if _is_available(new):
-            self._member_caps[member] = MemberCapabilities.from_attributes(
-                new.attributes
-            )  # type: ignore[union-attr]
+            self._member_caps[member] = self._read_capabilities(member, new)  # type: ignore[arg-type]
             self._capabilities = LuminaireCapabilities.combine(
                 self._member_caps.values(), self.union
             )
@@ -430,6 +527,8 @@ class LuminaireController:
             command = None
         if command is not None and _is_available(new):
             matches = command.matches(new.state, new.attributes)  # type: ignore[union-attr]
+            if matches:
+                self._record_response(member, new)  # type: ignore[arg-type]
             if not _is_available(old) and old is not None and not matches:
                 # The bulb is back: give it the luminaire's state.
                 self._schedule_send(member)
@@ -568,6 +667,17 @@ class LuminaireController:
             },
             "distribution": self.effective_distribution,
             "radio_group": self.radio_group,
+            "keep_white": self.keep_white,
+            "check_delays": {m: round(self.member_delay(m), 2) for m in self.members},
+            "response_times": {
+                m: {
+                    "median": round(statistics.median(samples), 2),
+                    "samples": len(samples),
+                }
+                for m, samples in self._responses.items()
+                if samples
+            },
+            "kelvin_mismatches": self.kelvin_mismatches,
             "last_send": self.last_send,
             "overrides": self._overrides,
             "levels": self.levels,

@@ -315,6 +315,11 @@ async def test_bulb_settings_prefilled(
         "no_transition_on": True,
         "standby_watts": 0.3,
         "start_level": 20.0,
+        "real_min_kelvin": 2700.0,
+        "real_max_kelvin": 6500.0,
+        "warm_offset": -700.0,
+        "cool_offset": -200.0,
+        "bulb_verify_delay": 12.0,
     }
     result = await _bulb_form(hass, luminaire)
     result = await hass.config_entries.options.async_configure(result["flow_id"], saved)
@@ -333,11 +338,21 @@ async def test_bulb_settings_prefilled(
     assert shown == saved
 
     # What the frontend sends back when nothing is changed.
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], result["data_schema"]({})
-    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], shown)
     await hass.async_block_till_done()
     assert luminaire.options[CONF_BULBS][MEMBERS[0]] == saved
+
+
+async def test_bulb_real_range_checked(
+    hass: HomeAssistant, luminaire: MockConfigEntry
+) -> None:
+    """The real minimum must be below the real maximum."""
+    result = await _bulb_form(hass, luminaire)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_MIN_LEVEL: 1, "real_min_kelvin": 6000, "real_max_kelvin": 3000},
+    )
+    assert result["errors"] == {"real_max_kelvin": "real_range_invalid"}
 
 
 async def test_setup_and_unload(hass: HomeAssistant) -> None:

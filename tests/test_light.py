@@ -293,3 +293,48 @@ async def test_start_level_and_offset(
     assert "transition" not in right[0][1]
     assert hass.states.get(MEMBERS[0]).attributes[ATTR_COLOR_TEMP_KELVIN] == 3200
     assert hass.states.get(MEMBERS[1]).attributes[ATTR_COLOR_TEMP_KELVIN] == 3000
+
+
+async def test_real_range_and_learned_delay(
+    hass: HomeAssistant, bulbs: dict[str, FakeBulb]
+) -> None:
+    """A bulb's real range narrows the luminaire; its answer time is learned."""
+    entry = await setup_luminaire(
+        hass,
+        bulbs,
+        verify_delay=0.01,
+        bulbs={"light.pendant_left": {"real_min_kelvin": 3000}},
+    )
+    state = hass.states.get("light.kitchen_pendant")
+    assert state.attributes["min_color_temp_kelvin"] == 3000
+    await hass.services.async_call(
+        "light",
+        "turn_on",
+        {"entity_id": "light.kitchen_pendant", "color_temp_kelvin": 2800},
+        blocking=True,
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert bulbs["left"].color_temp_kelvin == 3000
+    controller = entry.runtime_data
+    assert len(controller._responses["light.pendant_left"]) == 1
+    # A slow bulb: its learned delay replaces the luminaire's.
+    controller._responses["light.pendant_left"].extend([8.0, 9.0, 10.0])
+    assert controller.member_delay("light.pendant_left") > 8
+    assert controller.member_delay("light.pendant_right") == 0.01
+    diagnostics = controller.diagnostics()
+    assert diagnostics["response_times"]["light.pendant_left"]["samples"] == 4
+
+
+async def test_bulb_check_delay(
+    hass: HomeAssistant, bulbs: dict[str, FakeBulb]
+) -> None:
+    """A bulb's own check delay replaces the luminaire's."""
+    entry = await setup_luminaire(
+        hass,
+        bulbs,
+        verify_delay=5,
+        bulbs={"light.pendant_right": {"bulb_verify_delay": 12}},
+    )
+    controller = entry.runtime_data
+    assert controller.member_delay("light.pendant_right") == 12
+    assert controller.member_delay("light.pendant_left") == 5

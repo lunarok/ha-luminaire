@@ -80,8 +80,16 @@ configuration and create the luminaire instead.
     stops short gets the matching colour (`xy`), and a white-only bulb stays at
     its limit.
 
+  - *Union, white only*: the widest range, but no bulb is ever switched to a
+    colour; each one stays at its own limit.
+
   A temperature is also clamped to each bulb's own range before it is sent. If
   the ranges do not overlap at all, the union is used.
+
+  Two brands seldom give the same tint for the same colour: at 2200 K reached
+  with `xy`, one may look pink and another yellow. The colour mode cannot make
+  the warm white of different brands even; prefer *Union, white only* or set
+  the bulbs' real range and offsets.
 - **Colour**: sent to colour bulbs. White-only bulbs get the closest
   temperature, or are turned off (*White bulbs in colour mode* setting).
 - **The luminaire reports what was asked**, not an average of the bulbs, and
@@ -123,9 +131,24 @@ bulbs so that the one to keep (for example the middle one) comes first.
 | Turn on without transition | For controllers (LED strips) that stay dark when turned on from off with a transition | off |
 | Standby power (W) | Drawn when the bulb is off but powered, for the energy estimate | 0.5 |
 | Start level (%) | Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down | empty |
+| Real minimum / maximum temperature (K) | The range the bulb really reaches, when it differs from what it announces. Used for the luminaire's range and to clamp what is sent | empty (announced) |
+| Warm offset / cool offset (K) | Two-point temperature correction, at 2700 K and at 5000 K, linear in between, the nearest one beyond. Each one left empty uses the temperature offset | empty |
+| Check delay (s) | This bulb's own check delay, for slow bulbs or weak radio links | empty (luminaire's) |
 
 To find a bulb's light output, look for "lm" on the box or the bulb, or in the
 model's page on the manufacturer's site.
+
+**Real range.** Some bulbs announce a wider range than they reach: sent
+2200 K, they answer 2702 K. Set their real minimum, and the luminaire's range
+(intersection) stays even. Diagnostics list the bulbs that answered with a
+temperature far from the one sent (`kelvin_mismatches`), a sign that their real
+range is narrower.
+
+**Matching brands by eye.** Put the bulbs side by side. In the evening, set the
+luminaire to 2700 K and adjust the *warm offset* of the bulb that looks
+different; during the day, do the same at 5000 K with the *cool offset*. For
+example -700 K warm and -200 K cool for a bulb whose warm white looks cooler
+than the others.
 
 ## Reliability: check and retry
 
@@ -133,6 +156,14 @@ After each command, the luminaire waits for the check delay (plus the
 transition), then compares each bulb with what it was sent: on or off, and
 brightness within 5 steps out of 255. A bulb that did not follow is sent the
 command again, up to the number of retries.
+
+- **Slow bulbs**: each bulb's answer time is learned (median of its last 20
+  answers, plus half). When a bulb usually answers later than the check delay,
+  the luminaire waits for it, up to 60 s. A bulb can also get its own check
+  delay in its settings. Diagnostics show each bulb's `response_times` and the
+  `check_delays` used.
+- A bulb is only reported out of sync after the last retry **and** a grace
+  period, so a late answer does not raise a passing alarm.
 
 - **Late commands**: a bulb that changes state against the last command shortly
   after it (for example a turn on that arrives after the turn off) is corrected.

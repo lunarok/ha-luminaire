@@ -130,6 +130,26 @@ class BulbTuning:
     kelvin_offset: int = 0
     no_transition_on: bool = False
     start_level: float | None = None
+    warm_offset: int | None = None
+    cool_offset: int | None = None
+    warm_kelvin: int = 2700
+    cool_kelvin: int = 5000
+
+    def offset_at(self, kelvin: int) -> int:
+        """Return the temperature correction at a temperature.
+
+        With a warm and a cool offset, the correction goes linearly from one
+        to the other between the two points, and stays at the nearest one
+        beyond them. A missing one falls back to kelvin_offset.
+        """
+        warm = self.kelvin_offset if self.warm_offset is None else self.warm_offset
+        cool = self.kelvin_offset if self.cool_offset is None else self.cool_offset
+        if kelvin <= self.warm_kelvin:
+            return warm
+        if kelvin >= self.cool_kelvin:
+            return cool
+        share = (kelvin - self.warm_kelvin) / (self.cool_kelvin - self.warm_kelvin)
+        return round(warm + (cool - warm) * share)
 
 
 @dataclass(frozen=True)
@@ -172,12 +192,14 @@ def member_command(
     tuning: BulbTuning | None = None,
     is_on: bool = True,
     white_in_color: str = WHITE_IN_COLOR_TEMPERATURE,
+    keep_white: bool = False,
 ) -> MemberCommand:
     """Return the command that brings one bulb to the luminaire's target.
 
     level is the bulb's share from the distribution (0-1); None turns it off.
     is_on tells whether the bulb is on now: the start settings of tuning only
-    apply when it is turned on from off.
+    apply when it is turned on from off. keep_white never reproduces a
+    temperature with a colour: the temperature is clamped to the bulb's range.
     """
     tuning = tuning or BulbTuning()
     data: dict[str, Any] = {}
@@ -205,8 +227,13 @@ def member_command(
             )
             data[ATTR_COLOR_TEMP_KELVIN] = _clamp(member, kelvin)
     elif target.color_temp_kelvin is not None and (member.color_temp or member.color):
-        kelvin = target.color_temp_kelvin + tuning.kelvin_offset
-        if member.color and member.color_temp and _clamp(member, kelvin) != kelvin:
+        kelvin = target.color_temp_kelvin + tuning.offset_at(target.color_temp_kelvin)
+        if (
+            not keep_white
+            and member.color
+            and member.color_temp
+            and _clamp(member, kelvin) != kelvin
+        ):
             # Beyond this colour bulb's white range: reach it with a colour.
             data[ATTR_XY_COLOR] = color_util.color_hs_to_xy(
                 *color_util.color_temperature_to_hs(kelvin)

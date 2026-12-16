@@ -20,6 +20,21 @@ CONF_KELVIN_OFFSET: Final = "kelvin_offset"
 CONF_NO_TRANSITION_ON: Final = "no_transition_on"
 CONF_START_LEVEL: Final = "start_level"
 CONF_STANDBY_WATTS: Final = "standby_watts"
+CONF_WARM_OFFSET: Final = "warm_offset"
+CONF_COOL_OFFSET: Final = "cool_offset"
+CONF_REAL_MIN_KELVIN: Final = "real_min_kelvin"
+CONF_REAL_MAX_KELVIN: Final = "real_max_kelvin"
+CONF_BULB_VERIFY_DELAY: Final = "bulb_verify_delay"
+# The two points of the two-point temperature correction.
+WARM_POINT_KELVIN: Final = 2700
+COOL_POINT_KELVIN: Final = 5000
+# Learned response time: samples kept, margin over the median, upper bound.
+RESPONSE_SAMPLES: Final = 20
+RESPONSE_MIN_SAMPLES: Final = 3
+RESPONSE_MARGIN: Final = 1.5
+RESPONSE_MAX_DELAY: Final = 60.0
+# A bulb that reports a temperature this far from the one sent is noted.
+KELVIN_MISMATCH: Final = 150
 CONF_ESTIMATE_POWER: Final = "estimate_power"
 CONF_EXTERNAL_CHANGES: Final = "external_changes"
 CONF_MAX_UNAVAILABLE: Final = "max_unavailable"
@@ -48,7 +63,8 @@ EXTERNAL_CHANGES: Final = (EXTERNAL_RESTORE, EXTERNAL_FOLLOW, EXTERNAL_IGNORE)
 DEFAULT_EXTERNAL_CHANGES: Final = EXTERNAL_RESTORE
 RANGE_INTERSECTION: Final = "intersection"
 RANGE_UNION: Final = "union"
-TEMPERATURE_RANGES: Final = (RANGE_INTERSECTION, RANGE_UNION)
+RANGE_UNION_WHITE: Final = "union_white"
+TEMPERATURE_RANGES: Final = (RANGE_INTERSECTION, RANGE_UNION, RANGE_UNION_WHITE)
 DEFAULT_TEMPERATURE_RANGE: Final = RANGE_INTERSECTION
 WHITE_IN_COLOR_TEMPERATURE: Final = "temperature"
 WHITE_IN_COLOR_OFF: Final = "off"
