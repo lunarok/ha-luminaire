@@ -20,13 +20,13 @@ lumière fiable, un **luminaire** :
 Fait : lumière du luminaire, un ordre par ampoule envoyé en parallèle,
 vérification et relances, répartition de la luminosité (même niveau, même flux,
 bas niveau), flux, niveau minimum et courbe par ampoule, intersection des plages
-de température, ampoules membres masquées, diagnostics.
+de température, ampoules membres masquées, reprise d'un groupe existant avec simulation,
+diagnostics.
 
 À venir : correction de température, allumage sans transition et niveau de
 démarrage par ampoule ; réparations pour les ampoules qui restent
 désynchronisées ; puissance et énergie estimées ; surveillance continue ;
-reprise d'un groupe de lumières Home Assistant existant (avec un aperçu de ce
-qui va changer) ; envoi rapide par groupe radio puis vérification de chaque
+envoi rapide par groupe radio puis vérification de chaque
 ampoule ; actions `set_member_level` et `identify`.
 
 ## Installation

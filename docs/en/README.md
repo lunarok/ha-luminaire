@@ -4,7 +4,8 @@
 
 ## Create a luminaire
 
-*Settings > Devices & services > Add integration > Luminaire*, then:
+*Settings > Devices & services > Add integration > Luminaire > Create a
+luminaire*, then:
 
 | Field | Meaning | Default |
 |---|---|---|
@@ -16,6 +17,28 @@
 
 Each luminaire is its own entry, so you can add, change (*Configure*) or remove
 one without touching the others.
+
+## Take over an existing light group
+
+*Settings > Devices & services > Add integration > Luminaire > Take over a light
+group*, then pick a light group created from the user interface (Group helper).
+
+The next screen is a **preview**: it lists what will happen, and nothing changes
+until you check the confirmation box. Close the window to keep the preview only.
+
+If you confirm, the group helper is deleted and the luminaire takes:
+
+- its bulbs, name, area, icon, labels and aliases;
+- its voice assistant settings (exposed or not);
+- its **entity id**, so automations, scripts, dashboards, voice assistants and
+  other integrations that used the group keep working.
+
+The bulbs are hidden, and the other settings get their default values: change
+them in *Configure* afterwards.
+
+This cannot be undone automatically: to go back, delete the luminaire and create
+the group again. Groups defined in YAML are refused: remove them from your
+configuration and create the luminaire instead.
 
 ## What the luminaire does
 

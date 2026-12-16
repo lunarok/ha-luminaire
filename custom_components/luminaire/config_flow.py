@@ -19,14 +19,17 @@ import voluptuous as vol
 from .const import (
     CONF_BULB,
     CONF_BULBS,
+    CONF_CONFIRM,
     CONF_DISTRIBUTION,
     CONF_GAMMA,
+    CONF_GROUP,
     CONF_HIDE_MEMBERS,
     CONF_LOW_LEVEL,
     CONF_LUMENS,
     CONF_MEMBERS,
     CONF_MIN_LEVEL,
     CONF_RETRIES,
+    CONF_TAKEOVER,
     CONF_VERIFY_DELAY,
     CONF_WATTS,
     DEFAULT_DISTRIBUTION,
@@ -42,6 +45,7 @@ from .const import (
     MIN_MEMBERS,
 )
 from .distribution import Distribution
+from .takeover import GROUP_DOMAIN, GroupSnapshot, TakeoverError, describe, read_group
 
 OPTIONS_SCHEMA = vol.Schema(
     {
@@ -163,7 +167,15 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
         """Return the options flow."""
         return LuminaireOptionsFlow()
 
+    _snapshot: GroupSnapshot
+
     async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Create a new luminaire, or take over an existing light group."""
+        return self.async_show_menu(step_id="user", menu_options=["create", "takeover"])
+
+    async def async_step_create(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the luminaire name, its bulbs and how to check them."""
@@ -180,12 +192,78 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
 
         return self.async_show_form(
-            step_id="user",
+            step_id="create",
             data_schema=self.add_suggested_values_to_schema(
                 STEP_USER_SCHEMA, user_input
             ),
             errors=errors,
             description_placeholders={"docs_url": _docs_url(self.hass.config.language)},
+        )
+
+    async def async_step_takeover(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick the light group to take over."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                snapshot = read_group(self.hass, user_input[CONF_GROUP])
+            except TakeoverError as err:
+                errors[CONF_GROUP] = str(err)
+            else:
+                if len(snapshot.members) < MIN_MEMBERS:
+                    errors[CONF_GROUP] = "not_enough_members"
+                else:
+                    self._snapshot = snapshot
+                    return await self.async_step_preview()
+
+        return self.async_show_form(
+            step_id="takeover",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_GROUP): selector.EntitySelector(
+                        selector.EntitySelectorConfig(
+                            domain=LIGHT_DOMAIN, integration=GROUP_DOMAIN
+                        )
+                    )
+                }
+            ),
+            errors=errors,
+            description_placeholders={"docs_url": _docs_url(self.hass.config.language)},
+        )
+
+    async def async_step_preview(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show what will change; change nothing until confirmed."""
+        snapshot = self._snapshot
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not user_input.get(CONF_CONFIRM):
+                errors[CONF_CONFIRM] = "confirm_required"
+            else:
+                self._async_abort_entries_match({CONF_NAME: snapshot.name})
+                await self.hass.config_entries.async_remove(snapshot.group_entry_id)
+                return self.async_create_entry(
+                    title=snapshot.name,
+                    data={CONF_NAME: snapshot.name, CONF_TAKEOVER: snapshot.as_dict()},
+                    options={
+                        CONF_MEMBERS: snapshot.members,
+                        CONF_HIDE_MEMBERS: DEFAULT_HIDE_MEMBERS,
+                        CONF_VERIFY_DELAY: DEFAULT_VERIFY_DELAY,
+                        CONF_RETRIES: DEFAULT_RETRIES,
+                        CONF_DISTRIBUTION: DEFAULT_DISTRIBUTION,
+                        CONF_LOW_LEVEL: DEFAULT_LOW_LEVEL,
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="preview",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_CONFIRM, default=False): selector.BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders=describe(self.hass, snapshot),
         )
 
 
