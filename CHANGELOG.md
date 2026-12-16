@@ -8,6 +8,25 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.1.0 - 2026-12-16
+
+### English
+
+#### New
+
+- Repairs: a bulb that stays out of sync after the retries shows up in Settings > Repairs, until it follows again.
+- Luminaire icon and logo, in light and dark versions (Home Assistant 2026.3 or later).
+- First 0.1 release: luminaire light with checks and retries, brightness split by light output, per-bulb settings, hidden bulbs, takeover of existing light groups with a preview, diagnostics, English and French.
+
+### Français
+
+#### Nouveautés
+
+- Réparations : une ampoule qui reste désynchronisée après les relances apparaît dans Paramètres > Réparations, jusqu'à ce qu'elle suive de nouveau.
+- Icône et logo du luminaire, en versions claire et sombre (Home Assistant 2026.3 ou plus récent).
+- Première version 0.1 : lumière du luminaire avec vérification et relances, répartition par flux, réglages par ampoule, ampoules masquées, reprise des groupes existants avec simulation, diagnostics, anglais et français.
+
+
 ## 0.0.4 - 2026-12-16
 
 ### English
