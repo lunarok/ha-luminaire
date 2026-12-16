@@ -8,6 +8,43 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 1.0.0 - 2026-12-16
+
+### English
+
+#### New
+
+- **Version 1.0**: stable. Options and entities of this version are kept in later 1.x versions, or migrated automatically.
+- Documentation: every luminaire setting is listed with its default in the creation table; troubleshooting tips for `set_member_level`, `identify` and the radio group.
+- README: list of features.
+
+#### Fixes
+
+- Documentation: the description of sending no longer contradicts the radio group option.
+- Changelog: empty placeholder sections removed; release notes now drop a "- -" placeholder.
+
+#### Breaking changes
+
+- None.
+
+### Français
+
+#### Nouveautés
+
+- **Version 1.0** : stable. Les options et entités de cette version sont conservées dans les versions 1.x suivantes, ou migrées automatiquement.
+- Documentation : tous les réglages du luminaire sont listés avec leur valeur par défaut dans le tableau de création ; conseils de dépannage pour `set_member_level`, `identify` et le groupe radio.
+- README : liste des fonctionnalités.
+
+#### Corrections
+
+- Documentation : la description de l'envoi ne contredit plus l'option groupe radio.
+- Changelog : sections vides retirées ; les notes de version ignorent désormais un « - - » laissé vide.
+
+#### Changements cassants
+
+- Aucun.
+
+
 ## 0.3.0 - 2026-12-16
 
 ### English
