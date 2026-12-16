@@ -104,8 +104,19 @@ command again, up to the number of retries.
 
 - **Late commands**: a bulb that changes state against the last command shortly
   after it (for example a turn on that arrives after the turn off) is corrected.
-- **Unavailable bulbs**: the luminaire stays usable with the others. A bulb that
-  comes back gets the luminaire's state.
+- **Unavailable bulbs**: the luminaire stays usable with the others, unless more
+  bulbs than *Unavailable bulbs allowed* are unavailable. A bulb that comes back
+  gets the luminaire's state. The *Available bulbs* sensor counts them.
+- **Bulb changed from elsewhere** (a remote bound to the bulb, its own app, a
+  glitch), outside the check:
+  - *Restore the luminaire's state* (default): the bulb is put back, up to the
+    number of retries;
+  - *Follow the change*: the whole luminaire takes it (on/off, and brightness in
+    same level mode);
+  - *Ignore*: the bulb is left as it is.
+
+  If a wall switch or remote acts on a single bulb on purpose, choose *Follow*
+  or *Ignore*.
 - A bulb still off target after the retries is **out of sync**: it is listed in
   the luminaire's `desynced` attribute, the *Bulbs out of sync* sensor turns on,
   a `luminaire_member_desynced` event is fired and a repair is raised in
@@ -136,6 +147,7 @@ another luminaire still hides them. Bulbs you hid yourself are left alone.
 | Entity | Meaning |
 |---|---|
 | `light.<name>` | The luminaire. Attributes: `members`, `member_levels`, `distribution`, `desynced` |
+| `sensor.<name>_available_bulbs` | Number of available bulbs. Attributes: `total`, `unavailable` |
 | `sensor.<name>_power` | Estimated power (W). Attribute: `bulbs_without_power` |
 | `sensor.<name>_energy` | Estimated energy (kWh), for the Energy dashboard |
 | `binary_sensor.<name>_bulbs_out_of_sync` | On when a bulb did not follow after the retries. Attribute: `members` |

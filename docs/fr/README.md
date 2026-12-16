@@ -111,8 +111,20 @@ de nouveau l'ordre, autant de fois que le nombre de relances.
 - **Ordres en retard** : une ampoule qui change d'état à l'encontre du dernier
   ordre peu après celui-ci (par exemple un allumage reçu après l'extinction) est
   corrigée.
-- **Ampoules indisponibles** : le luminaire reste utilisable avec les autres.
-  Une ampoule qui revient reçoit l'état du luminaire.
+- **Ampoules indisponibles** : le luminaire reste utilisable avec les autres,
+  sauf si plus d'ampoules que le nombre *Ampoules indisponibles tolérées* sont
+  indisponibles. Une ampoule qui revient reçoit l'état du luminaire. Le capteur
+  *Ampoules disponibles* les compte.
+- **Ampoule modifiée ailleurs** (télécommande liée à l'ampoule, son application,
+  un rebond), en dehors de la vérification :
+  - *Remettre l'état du luminaire* (défaut) : l'ampoule est remise en place,
+    dans la limite du nombre de relances ;
+  - *Suivre le changement* : tout le luminaire l'adopte (marche/arrêt, et
+    luminosité en mode même niveau) ;
+  - *Ignorer* : l'ampoule est laissée ainsi.
+
+  Si un interrupteur ou une télécommande agit volontairement sur une seule
+  ampoule, choisissez *Suivre* ou *Ignorer*.
 - Une ampoule toujours en écart après les relances est **désynchronisée** : elle
   figure dans l'attribut `desynced` du luminaire, le capteur *Ampoules
   désynchronisées* passe à « Problème » et un événement
@@ -147,6 +159,7 @@ sont pas touchées.
 | Entité | Sens |
 |---|---|
 | `light.<nom>` | Le luminaire. Attributs : `members`, `member_levels`, `distribution`, `desynced` |
+| `sensor.<nom>_ampoules_disponibles` | Nombre d'ampoules disponibles. Attributs : `total`, `unavailable` |
 | `sensor.<nom>_puissance` | Puissance estimée (W). Attribut : `bulbs_without_power` |
 | `sensor.<nom>_energie` | Énergie estimée (kWh), pour le tableau de bord Énergie |
 | `binary_sensor.<nom>_ampoules_desynchronisees` | « Problème » quand une ampoule n'a pas suivi après les relances. Attribut : `members` |

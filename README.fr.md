@@ -24,9 +24,11 @@ bas niveau), flux, niveau minimum, courbe, correction de température, allumage 
 transition et niveau de démarrage par ampoule, intersection des plages
 de température, ampoules membres masquées, reprise d'un groupe existant avec simulation,
 réparations pour les ampoules qui restent désynchronisées, puissance et
-énergie estimées, diagnostics.
+énergie estimées, ampoules modifiées ailleurs (remettre, suivre ou ignorer),
+ampoules disponibles, diagnostics.
 
-À venir : surveillance continue ;
+À venir : union des plages de température, les ampoules couleur atteignant
+les extrémités ;
 envoi rapide par groupe radio puis vérification de chaque
 ampoule ; actions `set_member_level` et `identify`.
 

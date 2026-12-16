@@ -17,13 +17,16 @@ from . import takeover
 from .const import (
     CONF_BULBS,
     CONF_DISTRIBUTION,
+    CONF_EXTERNAL_CHANGES,
     CONF_HIDE_MEMBERS,
     CONF_LOW_LEVEL,
+    CONF_MAX_UNAVAILABLE,
     CONF_MEMBERS,
     CONF_RETRIES,
     CONF_TAKEOVER,
     CONF_VERIFY_DELAY,
     DEFAULT_DISTRIBUTION,
+    DEFAULT_EXTERNAL_CHANGES,
     DEFAULT_HIDE_MEMBERS,
     DEFAULT_LOW_LEVEL,
     DEFAULT_RETRIES,
@@ -58,6 +61,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
         distribution=Distribution(options.get(CONF_DISTRIBUTION, DEFAULT_DISTRIBUTION)),
         low_level=options.get(CONF_LOW_LEVEL, DEFAULT_LOW_LEVEL),
         bulbs=options.get(CONF_BULBS, {}),
+        external_changes=options.get(CONF_EXTERNAL_CHANGES, DEFAULT_EXTERNAL_CHANGES),
+        max_unavailable=(
+            int(options[CONF_MAX_UNAVAILABLE])
+            if options.get(CONF_MAX_UNAVAILABLE) is not None
+            else None
+        ),
     )
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())

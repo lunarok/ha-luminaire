@@ -20,7 +20,9 @@
           "retries": "Retries",
           "distribution": "Brightness split",
           "low_level": "Low level: turn some bulbs off",
-          "estimate_power": "Estimate power and energy"
+          "estimate_power": "Estimate power and energy",
+          "external_changes": "Bulb changed from elsewhere",
+          "max_unavailable": "Unavailable bulbs allowed"
         },
         "data_description": {
           "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
@@ -30,7 +32,9 @@
           "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync.",
           "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
           "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light.",
-          "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc."
+          "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc.",
+          "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
+          "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is."
         }
       },
       "takeover": {
@@ -85,7 +89,9 @@
           "retries": "Retries",
           "distribution": "Brightness split",
           "low_level": "Low level: turn some bulbs off",
-          "estimate_power": "Estimate power and energy"
+          "estimate_power": "Estimate power and energy",
+          "external_changes": "Bulb changed from elsewhere",
+          "max_unavailable": "Unavailable bulbs allowed"
         },
         "data_description": {
           "members": "The lights that make up this luminaire. Pick at least two. The order counts in low level mode: the first bulbs stay on longest.",
@@ -94,7 +100,9 @@
           "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync.",
           "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
           "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light.",
-          "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc."
+          "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc.",
+          "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
+          "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is."
         }
       },
       "bulb": {
@@ -180,6 +188,17 @@
       },
       "energy": {
         "name": "Energy"
+      },
+      "available_bulbs": {
+        "name": "Available bulbs",
+        "state_attributes": {
+          "total": {
+            "name": "Total"
+          },
+          "unavailable": {
+            "name": "Unavailable bulbs"
+          }
+        }
       }
     }
   },
@@ -195,6 +214,13 @@
         "auto": "Automatic",
         "same_level": "Same level",
         "same_flux": "Same flux"
+      }
+    },
+    "external_changes": {
+      "options": {
+        "restore": "Restore the luminaire's state",
+        "follow": "Follow the change",
+        "ignore": "Ignore"
       }
     }
   },

@@ -23,9 +23,11 @@ output, minimum level, curve, temperature offset, no transition when turning on
 and start level, intersection of the colour temperature ranges,
 hidden member bulbs, taking over an existing light group with a preview,
 repairs for bulbs that stay out of sync, power and energy estimates,
+bulbs changed from elsewhere (restore, follow or ignore), available bulbs,
 diagnostics.
 
-Next: continuous monitoring; fast send through a radio group then per-bulb
+Next: union of the colour temperature ranges with colour bulbs reaching the
+ends; fast send through a radio group then per-bulb
 checks; `set_member_level` and `identify` actions.
 
 ## Installation

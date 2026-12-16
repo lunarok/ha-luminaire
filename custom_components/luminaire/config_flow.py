@@ -22,12 +22,14 @@ from .const import (
     CONF_CONFIRM,
     CONF_DISTRIBUTION,
     CONF_ESTIMATE_POWER,
+    CONF_EXTERNAL_CHANGES,
     CONF_GAMMA,
     CONF_GROUP,
     CONF_HIDE_MEMBERS,
     CONF_KELVIN_OFFSET,
     CONF_LOW_LEVEL,
     CONF_LUMENS,
+    CONF_MAX_UNAVAILABLE,
     CONF_MEMBERS,
     CONF_MIN_LEVEL,
     CONF_NO_TRANSITION_ON,
@@ -39,6 +41,7 @@ from .const import (
     CONF_WATTS,
     DEFAULT_DISTRIBUTION,
     DEFAULT_ESTIMATE_POWER,
+    DEFAULT_EXTERNAL_CHANGES,
     DEFAULT_GAMMA,
     DEFAULT_HIDE_MEMBERS,
     DEFAULT_LOW_LEVEL,
@@ -49,6 +52,7 @@ from .const import (
     DOCS_LANGUAGES,
     DOCS_URL,
     DOMAIN,
+    EXTERNAL_CHANGES,
     MIN_MEMBERS,
 )
 from .distribution import Distribution
@@ -93,6 +97,20 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Required(
             CONF_ESTIMATE_POWER, default=DEFAULT_ESTIMATE_POWER
         ): selector.BooleanSelector(),
+        vol.Required(
+            CONF_EXTERNAL_CHANGES, default=DEFAULT_EXTERNAL_CHANGES
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(EXTERNAL_CHANGES),
+                translation_key=CONF_EXTERNAL_CHANGES,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Optional(CONF_MAX_UNAVAILABLE): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=20, step=1, mode=selector.NumberSelectorMode.BOX
+            )
+        ),
     }
 )
 BULB_SCHEMA = vol.Schema(
@@ -192,7 +210,10 @@ def _validate_options(
         CONF_DISTRIBUTION: user_input[CONF_DISTRIBUTION],
         CONF_LOW_LEVEL: user_input[CONF_LOW_LEVEL],
         CONF_ESTIMATE_POWER: user_input[CONF_ESTIMATE_POWER],
+        CONF_EXTERNAL_CHANGES: user_input[CONF_EXTERNAL_CHANGES],
     }
+    if user_input.get(CONF_MAX_UNAVAILABLE) is not None:
+        options[CONF_MAX_UNAVAILABLE] = int(user_input[CONF_MAX_UNAVAILABLE])
     return options, errors
 
 
@@ -296,6 +317,7 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_DISTRIBUTION: DEFAULT_DISTRIBUTION,
                         CONF_LOW_LEVEL: DEFAULT_LOW_LEVEL,
                         CONF_ESTIMATE_POWER: DEFAULT_ESTIMATE_POWER,
+                        CONF_EXTERNAL_CHANGES: DEFAULT_EXTERNAL_CHANGES,
                     },
                 )
 
