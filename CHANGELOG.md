@@ -8,6 +8,23 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.0.4 - 2026-12-16
+
+### English
+
+#### New
+
+- Take over an existing light group: the luminaire takes the group's bulbs, name, area, icon, labels, aliases, voice assistant settings and entity id, so whatever used the group keeps working.
+- A preview lists what will change before anything happens; nothing changes until you confirm.
+
+### Français
+
+#### Nouveautés
+
+- Reprise d'un groupe de lumières existant : le luminaire reprend les ampoules, le nom, la zone, l'icône, les étiquettes, les alias, les réglages d'assistants vocaux et l'entity id du groupe, pour que tout ce qui utilisait le groupe continue de fonctionner.
+- Une simulation liste ce qui va changer avant toute action ; rien ne change tant que vous ne confirmez pas.
+
+
 ## 0.0.3 - 2026-12-16
 
 ### English
