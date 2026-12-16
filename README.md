@@ -10,25 +10,31 @@ a **luminaire**:
 - it sends the command to every bulb and **checks that each of them followed**,
   retrying the ones that did not.
 
-> **Status: 0.2.** The luminaire light works: one command
-> per bulb, checks and retries, brightness split by light output for bulbs of
-> different power, low level mode, hidden bulbs, taking over an
-> existing group. Test it on a non-critical group first.
+> **Status: 1.0.** Stable: the options and entities of this version are
+> kept in later 1.x versions, or migrated automatically.
+
+## Features
+
+- Luminaire light: one command per bulb sent in parallel, or once through a
+  radio group (Zigbee) when it is the same for every bulb, then each bulb is
+  checked and retried.
+- Brightness split: same level, same flux for bulbs of different power, low
+  level mode.
+- Per-bulb settings: light output or power, minimum level, dimming curve,
+  temperature offset, turn on without transition, start level, standby power.
+- Colour temperature range: intersection or union; white-only bulbs in colour
+  mode.
+- Bulbs changed from elsewhere: restore, follow or ignore; unavailable bulbs.
+- Repairs for bulbs that stay out of sync, events, diagnostics.
+- Power and energy estimates.
+- Hidden member bulbs; takeover of an existing light group with a preview;
+  several luminaires with the same name in different areas.
+- Actions: `resync`, `set_member_level`, `identify`.
+- English and French.
 
 ## Roadmap
 
-Done: luminaire light, one command per bulb sent in parallel, checks and
-retries, brightness split (same level, same flux, low level), per-bulb light
-output, minimum level, curve, temperature offset, no transition when turning on
-and start level, intersection or union of the colour temperature ranges, white bulbs in colour
-mode,
-hidden member bulbs, taking over an existing light group with a preview,
-repairs for bulbs that stay out of sync, power and energy estimates,
-bulbs changed from elsewhere (restore, follow or ignore), available bulbs,
-diagnostics, same-named luminaires in different areas, fast send through a
-radio group then per-bulb checks, `set_member_level` and `identify` actions.
-
-Next: field testing toward 1.0; settings suggested from the bulb model.
+Next: settings suggested from the bulb model; a diagnostic card.
 
 ## Installation
 

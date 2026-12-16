@@ -15,6 +15,18 @@ luminaire*, then:
 | Hide the bulbs | Hide the bulbs so that only the luminaire shows up in dashboards and voice assistants | on |
 | Check delay | Time to wait after each command (plus its transition) before checking each bulb | 5 s |
 | Retries | How many times a bulb that did not follow is sent the command again | 2 |
+| Brightness split | Same level, same flux or automatic, see [Brightness split](#brightness-split) | Automatic |
+| Low level: turn some bulbs off | See [Brightness split](#brightness-split) | on |
+| Estimate power and energy | See [Power and energy](#power-and-energy) | on |
+| Bulb changed from elsewhere | Restore, follow or ignore, see [Reliability](#reliability-check-and-retry) | Restore |
+| Unavailable bulbs allowed | See [Reliability](#reliability-check-and-retry) | empty (usable while one bulb is) |
+| Colour temperature range | Intersection or union, see [What the luminaire does](#what-the-luminaire-does) | Intersection |
+| White bulbs in colour mode | Closest temperature or turn off | Closest temperature |
+| Radio group | Zigbee group for fast send, see [Radio group](#radio-group-fast-send) | empty |
+
+All of them, except the name and the area, can be changed later in
+*Configure > Luminaire settings*. Per-bulb settings are in *Configure > Bulb
+settings*.
 
 Each luminaire is its own entry, so you can add, change (*Configure*) or remove
 one without touching the others.
@@ -55,8 +67,10 @@ configuration and create the luminaire instead.
 
 ## What the luminaire does
 
-- **One command per bulb, sent in parallel**, rather than one broadcast to a
-  radio group: every bulb gets its own command.
+- **One command per bulb, sent in parallel**: every bulb gets its own command,
+  shaped to what it can do. With a [radio group](#radio-group-fast-send), a
+  command that is the same for every bulb is sent once to the group instead,
+  and each bulb is still checked.
 - **Brightness split** between bulbs: same level, or same flux for bulbs of
   different power (see below).
 - **Colour temperature range** (*Colour temperature range* setting):
@@ -246,3 +260,9 @@ retries: 2
   state and capabilities, and the last command sent to each bulb.
 - A bulb that is always out of sync with a small brightness gap may round its
   brightness differently: please open an issue with the diagnostics.
+- A bulb set apart with `luminaire.set_member_level` goes back to the
+  luminaire's state at the next command of the luminaire.
+- Not sure which bulb is which? Use `luminaire.identify` on it.
+- With a radio group, `last_send` stays `unicast` when the bulbs need different
+  commands (split by flux, temperature correction, start level): this is
+  expected.

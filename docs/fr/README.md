@@ -15,6 +15,18 @@ Créer un luminaire*, puis :
 | Masquer les ampoules | Masque les ampoules pour que seul le luminaire apparaisse dans les tableaux de bord et les assistants vocaux | oui |
 | Délai de vérification | Attente après chaque ordre (plus sa transition) avant de vérifier chaque ampoule | 5 s |
 | Relances | Nombre de renvois de l'ordre à une ampoule qui ne l'a pas suivi | 2 |
+| Répartition de la luminosité | Même niveau, même flux ou automatique, voir [Répartition de la luminosité](#répartition-de-la-luminosité) | Automatique |
+| Bas niveau : éteindre une partie des ampoules | Voir [Répartition de la luminosité](#répartition-de-la-luminosité) | oui |
+| Estimer la puissance et l'énergie | Voir [Puissance et énergie](#puissance-et-énergie) | oui |
+| Ampoule modifiée ailleurs | Remettre, suivre ou ignorer, voir [Fiabilité](#fiabilité--vérifier-et-relancer) | Remettre |
+| Ampoules indisponibles tolérées | Voir [Fiabilité](#fiabilité--vérifier-et-relancer) | vide (utilisable tant qu'une ampoule l'est) |
+| Plage de températures | Intersection ou union, voir [Ce que fait le luminaire](#ce-que-fait-le-luminaire) | Intersection |
+| Ampoules blanches en mode couleur | Température la plus proche ou éteindre | Température la plus proche |
+| Groupe radio | Groupe Zigbee pour l'envoi rapide, voir [Groupe radio](#groupe-radio--envoi-rapide) | vide |
+
+Tous, sauf le nom et la pièce, se modifient ensuite dans *Configurer >
+Réglages du luminaire*. Les réglages propres à chaque ampoule sont dans
+*Configurer > Réglages d'une ampoule*.
 
 Chaque luminaire est une entrée à part : on peut en ajouter, en modifier
 (*Configurer*) ou en supprimer un sans toucher aux autres.
@@ -61,8 +73,11 @@ retirez-les de votre configuration et créez plutôt le luminaire.
 
 ## Ce que fait le luminaire
 
-- **Un ordre par ampoule, envoyés en parallèle**, plutôt qu'un seul message à un
-  groupe radio : chaque ampoule reçoit son propre ordre.
+- **Un ordre par ampoule, envoyés en parallèle** : chaque ampoule reçoit son
+  propre ordre, adapté à ce qu'elle sait faire. Avec un
+  [groupe radio](#groupe-radio--envoi-rapide), un ordre identique pour toutes
+  les ampoules est envoyé une seule fois au groupe, et chaque ampoule reste
+  vérifiée.
 - **Répartition de la luminosité** entre les ampoules : même niveau, ou même
   flux pour des ampoules de puissances différentes (voir plus bas).
 - **Plage de températures** (réglage *Plage de températures*) :
@@ -266,3 +281,9 @@ retries: 2
   et les capacités de chaque ampoule, et le dernier ordre envoyé à chacune.
 - Une ampoule toujours désynchronisée avec un petit écart de luminosité arrondit
   peut-être sa luminosité autrement : ouvrez une issue avec les diagnostics.
+- Une ampoule réglée à part avec `luminaire.set_member_level` revient à l'état
+  du luminaire au prochain ordre du luminaire.
+- Vous ne savez plus quelle ampoule est laquelle ? Utilisez `luminaire.identify`.
+- Avec un groupe radio, `last_send` reste à `unicast` quand les ampoules ont
+  besoin d'ordres différents (répartition par flux, correction de température,
+  niveau de démarrage) : c'est normal.
