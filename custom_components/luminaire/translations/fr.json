@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Luminaire",
+        "menu_options": {
+          "create": "Créer un luminaire",
+          "takeover": "Reprendre un groupe de lumières"
+        }
+      },
+      "create": {
         "title": "Créer un luminaire",
         "description": "Un luminaire est une seule lumière qui pilote plusieurs ampoules et vérifie que chacune a suivi l'ordre. [Documentation]({docs_url})",
         "data": {
@@ -22,11 +29,34 @@
           "distribution": "Façon de répartir la luminosité entre les ampoules. Même flux donne à chaque ampoule la même quantité de lumière, pour des ampoules de puissances différentes ; il faut le flux de chaque ampoule (Configurer > Réglages d'une ampoule). Automatique choisit même flux quand les flux sont connus et différents.",
           "low_level": "Quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, éteindre les dernières de la liste et laisser les premières éclairer."
         }
+      },
+      "takeover": {
+        "title": "Reprendre un groupe de lumières",
+        "description": "Le luminaire reprend les ampoules, le nom, la zone, l'icône, les étiquettes, les alias, les réglages d'assistants vocaux et l'entity id du groupe, pour que les automatisations, tableaux de bord et assistants vocaux continuent de fonctionner. L'écran suivant montre ce qui va changer ; rien ne change avant votre confirmation. [Documentation]({docs_url})",
+        "data": {
+          "group": "Groupe de lumières"
+        },
+        "data_description": {
+          "group": "Un groupe de lumières créé depuis l'interface (assistant Groupe)."
+        }
+      },
+      "preview": {
+        "title": "Simulation : rien n'a encore changé",
+        "description": "Si vous confirmez :\n\n- l'assistant Groupe **{name}** (`{entity_id}`) est **supprimé** ;\n- un luminaire prend sa place avec l'entity id `{entity_id}`, le nom **{name}**, la zone {area}, l'icône {icon} et les alias {aliases} ;\n- il pilote ces ampoules : {members} ;\n- les ampoules sont masquées.\n\nLes automatisations, scripts, tableaux de bord, assistants vocaux et intégrations qui utilisent `{entity_id}` continuent de fonctionner. Ce n'est pas annulable automatiquement : pour revenir en arrière, supprimez le luminaire et recréez le groupe.",
+        "data": {
+          "confirm": "Supprimer le groupe et créer le luminaire"
+        },
+        "data_description": {
+          "confirm": "Laissez décoché et fermez cette fenêtre pour vous en tenir à la simulation."
+        }
       }
     },
     "error": {
       "name_required": "Saisissez un nom.",
-      "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire."
+      "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire.",
+      "not_a_light_group": "Ce n'est pas un assistant Groupe de lumières.",
+      "yaml_group": "Ce groupe est défini en YAML : retirez-le de votre configuration et créez plutôt le luminaire.",
+      "confirm_required": "Cochez la case pour confirmer, ou fermez cette fenêtre pour annuler."
     },
     "abort": {
       "already_configured": "Un luminaire porte déjà ce nom."

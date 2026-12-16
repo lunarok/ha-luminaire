@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Luminaire",
+        "menu_options": {
+          "create": "Create a luminaire",
+          "takeover": "Take over a light group"
+        }
+      },
+      "create": {
         "title": "Create a luminaire",
         "description": "A luminaire is one light that drives several bulbs and checks that each of them followed the command. [Documentation]({docs_url})",
         "data": {
@@ -22,11 +29,34 @@
           "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
           "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light."
         }
+      },
+      "takeover": {
+        "title": "Take over a light group",
+        "description": "The luminaire takes the group's bulbs, name, area, icon, labels, aliases, voice assistant settings and entity id, so that automations, dashboards and voice assistants keep working. The next screen shows what will change; nothing changes before you confirm. [Documentation]({docs_url})",
+        "data": {
+          "group": "Light group"
+        },
+        "data_description": {
+          "group": "A light group created from the user interface (Group helper)."
+        }
+      },
+      "preview": {
+        "title": "Preview: nothing has changed yet",
+        "description": "If you confirm:\n\n- the group helper **{name}** (`{entity_id}`) is **deleted**;\n- a luminaire takes its place with the entity id `{entity_id}`, the name **{name}**, the area {area}, the icon {icon} and the aliases {aliases};\n- it drives these bulbs: {members};\n- the bulbs are hidden.\n\nAutomations, scripts, dashboards, voice assistants and integrations that use `{entity_id}` keep working. This cannot be undone automatically: to go back, delete the luminaire and create the group again.",
+        "data": {
+          "confirm": "Delete the group and create the luminaire"
+        },
+        "data_description": {
+          "confirm": "Leave unchecked and close this window to only look at the preview."
+        }
       }
     },
     "error": {
       "name_required": "Enter a name.",
-      "not_enough_members": "Pick at least two bulbs, other than this luminaire."
+      "not_enough_members": "Pick at least two bulbs, other than this luminaire.",
+      "not_a_light_group": "This is not a light group helper.",
+      "yaml_group": "This group is defined in YAML: remove it from your configuration and create the luminaire instead.",
+      "confirm_required": "Check the box to confirm, or close this window to cancel."
     },
     "abort": {
       "already_configured": "A luminaire with this name already exists."

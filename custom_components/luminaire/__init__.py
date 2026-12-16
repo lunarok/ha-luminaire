@@ -13,6 +13,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
+from . import takeover
 from .const import (
     CONF_BULBS,
     CONF_DISTRIBUTION,
@@ -20,6 +21,7 @@ from .const import (
     CONF_LOW_LEVEL,
     CONF_MEMBERS,
     CONF_RETRIES,
+    CONF_TAKEOVER,
     CONF_VERIFY_DELAY,
     DEFAULT_DISTRIBUTION,
     DEFAULT_HIDE_MEMBERS,
@@ -38,6 +40,13 @@ type LuminaireConfigEntry = ConfigEntry[LuminaireController]
 
 async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -> bool:
     """Set up a luminaire from a config entry."""
+    if takeover_data := entry.data.get(CONF_TAKEOVER):
+        # First setup after taking over a group: take its identity, once.
+        takeover.apply(hass, entry, takeover_data)
+        hass.config_entries.async_update_entry(
+            entry, data={k: v for k, v in entry.data.items() if k != CONF_TAKEOVER}
+        )
+
     options = entry.options
     members: list[str] = list(options[CONF_MEMBERS])
     controller = LuminaireController(

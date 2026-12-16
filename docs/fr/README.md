@@ -4,8 +4,8 @@
 
 ## Créer un luminaire
 
-*Paramètres > Appareils et services > Ajouter une intégration > Luminaire*,
-puis :
+*Paramètres > Appareils et services > Ajouter une intégration > Luminaire >
+Créer un luminaire*, puis :
 
 | Champ | Sens | Défaut |
 |---|---|---|
@@ -17,6 +17,31 @@ puis :
 
 Chaque luminaire est une entrée à part : on peut en ajouter, en modifier
 (*Configurer*) ou en supprimer un sans toucher aux autres.
+
+## Reprendre un groupe existant
+
+*Paramètres > Appareils et services > Ajouter une intégration > Luminaire >
+Reprendre un groupe de lumières*, puis choisissez un groupe de lumières créé
+depuis l'interface (assistant Groupe).
+
+L'écran suivant est une **simulation** : il liste ce qui va se passer, et rien
+ne change tant que vous ne cochez pas la case de confirmation. Fermez la fenêtre
+pour vous en tenir à la simulation.
+
+Si vous confirmez, l'assistant Groupe est supprimé et le luminaire reprend :
+
+- ses ampoules, son nom, sa zone, son icône, ses étiquettes et ses alias ;
+- ses réglages d'assistants vocaux (exposé ou non) ;
+- son **entity id**, pour que les automatisations, scripts, tableaux de bord,
+  assistants vocaux et autres intégrations qui utilisaient le groupe
+  continuent de fonctionner.
+
+Les ampoules sont masquées, et les autres réglages prennent leur valeur par
+défaut : modifiez-les ensuite dans *Configurer*.
+
+Ce n'est pas annulable automatiquement : pour revenir en arrière, supprimez le
+luminaire et recréez le groupe. Les groupes définis en YAML sont refusés :
+retirez-les de votre configuration et créez plutôt le luminaire.
 
 ## Ce que fait le luminaire
 

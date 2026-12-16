@@ -16,6 +16,9 @@ CONF_LUMENS: Final = "lumens"
 CONF_WATTS: Final = "watts"
 CONF_MIN_LEVEL: Final = "min_level"
 CONF_GAMMA: Final = "gamma"
+CONF_GROUP: Final = "group"
+CONF_CONFIRM: Final = "confirm"
+CONF_TAKEOVER: Final = "takeover"
 
 DEFAULT_HIDE_MEMBERS: Final = True
 DEFAULT_VERIFY_DELAY: Final = 5.0

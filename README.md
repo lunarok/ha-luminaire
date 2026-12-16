@@ -20,12 +20,12 @@ a **luminaire**:
 Done: luminaire light, one command per bulb sent in parallel, checks and
 retries, brightness split (same level, same flux, low level), per-bulb light
 output, minimum level and curve, intersection of the colour temperature ranges,
-hidden member bulbs, diagnostics.
+hidden member bulbs, taking over an existing light group with a preview,
+diagnostics.
 
 Next: per-bulb temperature offset, no transition when turning on and start
 level; repairs for bulbs that stay out of sync; power and energy estimates;
-continuous monitoring; taking over an existing Home Assistant light group (with
-a preview of what will change); fast send through a radio group then per-bulb
+continuous monitoring; fast send through a radio group then per-bulb
 checks; `set_member_level` and `identify` actions.
 
 ## Installation
