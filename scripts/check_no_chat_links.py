@@ -1,7 +1,8 @@
 """Refuse links to AI chat sessions in a pull request title, body or commits.
 
-Reads the texts to check from stdin and fails if any of them contains a
-chat-session link or a session trailer line.
+Reads the texts to check from stdin and fails if any of them contains a link
+to a conversation, a session or a project on claude.ai, or a session trailer
+line. Generic links to the product itself (https://claude.ai/code) are allowed.
 """
 
 from __future__ import annotations
@@ -9,7 +10,11 @@ from __future__ import annotations
 import re
 import sys
 
-FORBIDDEN = re.compile(r"claude\.ai|^\s*Claude-Session:", re.IGNORECASE | re.MULTILINE)
+FORBIDDEN = re.compile(
+    r"claude\.ai/(?!code/?(?:[\s)\]\"'>]|$))[\w%-]"  # any deeper claude.ai path
+    r"|^\s*Claude-Session:",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 def main() -> int:
