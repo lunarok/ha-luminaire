@@ -52,6 +52,19 @@ def test_filled_notes_are_extracted() -> None:
     assert "Generated" not in result.stdout
 
 
+def test_dash_placeholder_is_empty() -> None:
+    """A "- -" left in a sub-section counts as empty."""
+    body = (
+        TEMPLATE.replace("### New\n\n-", "### New\n\n- Radio group.")
+        .replace("### Nouveautés\n\n-", "### Nouveautés\n\n- Groupe radio.")
+        .replace("### Fixes\n\n-", "### Fixes\n\n- -")
+    )
+    result = _run("release_notes.py", "extract", stdin=body)
+    assert result.returncode == 0, result.stderr
+    assert "### Fixes" not in result.stdout
+    assert "- -" not in result.stdout
+
+
 @pytest.mark.parametrize(
     ("text", "code"),
     [

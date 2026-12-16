@@ -19,10 +19,6 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 - `luminaire.identify` action: blink one bulb three times, then give it its state back.
 - Diagnostics show how the last command was sent (`last_send`).
 
-#### Fixes
-
-- -
-
 #### Breaking changes
 
 - None.
@@ -35,10 +31,6 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 - Action `luminaire.set_member_level` : régler une ampoule à son propre niveau (0 l'éteint) jusqu'au prochain ordre du luminaire, même luminaire éteint.
 - Action `luminaire.identify` : faire clignoter trois fois une ampoule, puis lui rendre son état.
 - Les diagnostics indiquent comment le dernier ordre a été envoyé (`last_send`).
-
-#### Corrections
-
-- -
 
 #### Changements cassants
 
@@ -111,8 +103,6 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 - Available bulbs sensor.
 - Optional number of unavailable bulbs allowed before the luminaire becomes unavailable.
 
-
-
 #### Breaking changes
 
 - A bulb changed from elsewhere is now put back in the luminaire's state by default. Choose "Follow" or "Ignore" in the luminaire settings if a remote or switch acts on one bulb on purpose.
@@ -124,8 +114,6 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 - Ampoule modifiée ailleurs : remettre l'état du luminaire (défaut), faire suivre le changement par tout le luminaire, ou l'ignorer.
 - Capteur « Ampoules disponibles ».
 - Nombre optionnel d'ampoules indisponibles tolérées avant que le luminaire devienne indisponible.
-
-
 
 #### Changements cassants
 

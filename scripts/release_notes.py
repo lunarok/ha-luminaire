@@ -15,7 +15,7 @@ import sys
 
 SECTIONS = ("English", "Français")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-EMPTY_BULLET = re.compile(r"^\s*[-*]\s*$")
+EMPTY_BULLET = re.compile(r"^\s*[-*]\s*(?:[-*]\s*)?$")
 RULE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
 
 
