@@ -104,18 +104,24 @@
       },
       "bulb_settings": {
         "title": "{bulb}",
-        "description": "Light output, minimum level and curve of this bulb. [Documentation]({docs_url})",
+        "description": "Light output, minimum level, curve and turn-on behaviour of this bulb. [Documentation]({docs_url})",
         "data": {
           "lumens": "Light output",
           "watts": "Power",
           "min_level": "Minimum level",
-          "gamma": "Dimming curve"
+          "gamma": "Dimming curve",
+          "kelvin_offset": "Temperature offset",
+          "no_transition_on": "Turn on without transition",
+          "start_level": "Start level"
         },
         "data_description": {
           "lumens": "Light output at full brightness, on the box or the bulb (lumens).",
           "watts": "Power of the bulb, used when the light output is unknown (counted as 100 lm per watt for an LED).",
           "min_level": "Below this level the bulb does not light reliably.",
-          "gamma": "1 for a linear bulb. Above 1 if the bulb looks too bright at low levels compared with the others, below 1 if it looks too dim."
+          "gamma": "1 for a linear bulb. Above 1 if the bulb looks too bright at low levels compared with the others, below 1 if it looks too dim.",
+          "kelvin_offset": "Added to the colour temperature sent to this bulb, to match bulbs of different brands visually (for example -200 K if it looks cooler than the others).",
+          "no_transition_on": "For controllers that stay dark when turned on from off with a transition: the transition is dropped when this bulb is turned on.",
+          "start_level": "Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down to the target."
         }
       }
     },

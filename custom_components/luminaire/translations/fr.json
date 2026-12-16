@@ -104,18 +104,24 @@
       },
       "bulb_settings": {
         "title": "{bulb}",
-        "description": "Flux, niveau minimum et courbe de cette ampoule. [Documentation]({docs_url})",
+        "description": "Flux, niveau minimum, courbe et comportement à l'allumage de cette ampoule. [Documentation]({docs_url})",
         "data": {
           "lumens": "Flux lumineux",
           "watts": "Puissance",
           "min_level": "Niveau minimum",
-          "gamma": "Courbe de gradation"
+          "gamma": "Courbe de gradation",
+          "kelvin_offset": "Correction de température",
+          "no_transition_on": "Allumer sans transition",
+          "start_level": "Niveau de démarrage"
         },
         "data_description": {
           "lumens": "Flux à pleine luminosité, indiqué sur la boîte ou l'ampoule (lumens).",
           "watts": "Puissance de l'ampoule, utilisée quand le flux est inconnu (compté 100 lm par watt pour une LED).",
           "min_level": "En dessous de ce niveau, l'ampoule ne s'allume pas de façon fiable.",
-          "gamma": "1 pour une ampoule linéaire. Au-dessus de 1 si l'ampoule paraît trop forte à bas niveau par rapport aux autres, en dessous de 1 si elle paraît trop faible."
+          "gamma": "1 pour une ampoule linéaire. Au-dessus de 1 si l'ampoule paraît trop forte à bas niveau par rapport aux autres, en dessous de 1 si elle paraît trop faible.",
+          "kelvin_offset": "Ajoutée à la température envoyée à cette ampoule, pour accorder visuellement des marques différentes (par exemple -200 K si elle paraît plus froide que les autres).",
+          "no_transition_on": "Pour les contrôleurs qui restent noirs quand on les allume avec une transition : la transition est retirée à l'allumage de cette ampoule.",
+          "start_level": "Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend vers la cible."
         }
       }
     },

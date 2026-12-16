@@ -162,7 +162,13 @@ async def test_bulb_settings(hass: HomeAssistant, luminaire: MockConfigEntry) ->
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert luminaire.options[CONF_BULBS] == {
-        MEMBERS[0]: {CONF_LUMENS: 806.0, CONF_MIN_LEVEL: 2.0, CONF_GAMMA: 1.2}
+        MEMBERS[0]: {
+            CONF_LUMENS: 806.0,
+            CONF_MIN_LEVEL: 2.0,
+            CONF_GAMMA: 1.2,
+            "kelvin_offset": 0.0,
+            "no_transition_on": False,
+        }
     }
 
     # Removing the bulb from the luminaire drops its settings.

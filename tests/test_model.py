@@ -5,6 +5,7 @@ from __future__ import annotations
 from homeassistant.components.light import ColorMode
 
 from custom_components.luminaire.model import (
+    BulbTuning,
     LuminaireCapabilities,
     MemberCapabilities,
     MemberCommand,
@@ -94,3 +95,40 @@ def test_matches() -> None:
     assert not command.matches("on", {"brightness": 120})
     assert not command.matches("off", {})
     assert MemberCommand("turn_off").matches("off", {})
+
+
+def test_tuning() -> None:
+    """Temperature offset, no transition and start level apply per bulb."""
+    target = Target(
+        is_on=True,
+        brightness=25,
+        color_mode=ColorMode.COLOR_TEMP,
+        color_temp_kelvin=3000,
+    )
+    offset = member_command(
+        target, WHITE, 0.1, 2, BulbTuning(kelvin_offset=-200), is_on=True
+    )
+    assert offset.data["color_temp_kelvin"] == 2800
+
+    no_transition = BulbTuning(no_transition_on=True)
+    assert (
+        "transition"
+        not in member_command(target, WHITE, 0.1, 2, no_transition, False).data
+    )
+    # Already on: the transition is kept.
+    assert (
+        member_command(target, WHITE, 0.1, 2, no_transition, True).data["transition"]
+        == 2
+    )
+
+    start = BulbTuning(start_level=0.3)
+    command = member_command(target, WHITE, 0.1, 2, start, is_on=False)
+    assert command.start_data == {"brightness": 76, "color_temp_kelvin": 3000}
+    assert command.data == {
+        "transition": 2,
+        "brightness": 26,
+        "color_temp_kelvin": 3000,
+    }
+    # Not needed when the bulb is on, or when the target is above the start level.
+    assert member_command(target, WHITE, 0.1, 2, start, is_on=True).start_data is None
+    assert member_command(target, WHITE, 0.5, 2, start, is_on=False).start_data is None

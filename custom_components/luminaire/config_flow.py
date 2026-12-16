@@ -24,11 +24,14 @@ from .const import (
     CONF_GAMMA,
     CONF_GROUP,
     CONF_HIDE_MEMBERS,
+    CONF_KELVIN_OFFSET,
     CONF_LOW_LEVEL,
     CONF_LUMENS,
     CONF_MEMBERS,
     CONF_MIN_LEVEL,
+    CONF_NO_TRANSITION_ON,
     CONF_RETRIES,
+    CONF_START_LEVEL,
     CONF_TAKEOVER,
     CONF_VERIFY_DELAY,
     CONF_WATTS,
@@ -119,6 +122,25 @@ BULB_SCHEMA = vol.Schema(
         vol.Required(CONF_GAMMA, default=DEFAULT_GAMMA): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0.3, max=3, step=0.05, mode=selector.NumberSelectorMode.BOX
+            )
+        ),
+        vol.Required(CONF_KELVIN_OFFSET, default=0): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=-1500,
+                max=1500,
+                step=50,
+                unit_of_measurement="K",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+        vol.Required(CONF_NO_TRANSITION_ON, default=False): selector.BooleanSelector(),
+        vol.Optional(CONF_START_LEVEL): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=1,
+                max=100,
+                step=1,
+                unit_of_measurement="%",
+                mode=selector.NumberSelectorMode.BOX,
             )
         ),
     }
@@ -343,7 +365,7 @@ class LuminaireOptionsFlow(OptionsFlow):
         bulbs = dict(self.config_entry.options.get(CONF_BULBS, {}))
         if user_input is not None and CONF_MIN_LEVEL in user_input:
             bulbs[self._bulb] = {
-                key: float(value)
+                key: value if isinstance(value, bool) else float(value)
                 for key, value in user_input.items()
                 if value is not None
             }

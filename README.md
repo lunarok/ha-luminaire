@@ -19,12 +19,12 @@ a **luminaire**:
 
 Done: luminaire light, one command per bulb sent in parallel, checks and
 retries, brightness split (same level, same flux, low level), per-bulb light
-output, minimum level and curve, intersection of the colour temperature ranges,
+output, minimum level, curve, temperature offset, no transition when turning on
+and start level, intersection of the colour temperature ranges,
 hidden member bulbs, taking over an existing light group with a preview,
 repairs for bulbs that stay out of sync, diagnostics.
 
-Next: per-bulb temperature offset, no transition when turning on and start
-level; power and energy estimates;
+Next: power and energy estimates;
 continuous monitoring; fast send through a radio group then per-bulb
 checks; `set_member_level` and `identify` actions.
 

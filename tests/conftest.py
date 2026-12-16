@@ -10,6 +10,7 @@ from homeassistant.components.light import (
     ATTR_HS_COLOR,
     ColorMode,
     LightEntity,
+    LightEntityFeature,
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
@@ -38,6 +39,7 @@ class FakeBulb(LightEntity):
     """A bulb that can be told to ignore its next commands."""
 
     _attr_should_poll = False
+    _attr_supported_features = LightEntityFeature.TRANSITION
 
     def __init__(
         self,
