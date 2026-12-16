@@ -8,6 +8,29 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.0.3 - 2026-12-16
+
+### English
+
+#### New
+
+- Brightness split between bulbs: same level, same flux (each bulb gives the same light, for bulbs of different power) or automatic.
+- Low level mode: when the bulbs cannot all stay above their minimum level, the last bulbs of the list are turned off instead of flickering.
+- Per-bulb settings (Configure > Bulb settings): light output or power, minimum level, dimming curve.
+- Light attributes show the split used and the level sent to each bulb.
+- The options are now a menu: Luminaire settings, Bulb settings. Existing settings are kept.
+
+### Français
+
+#### Nouveautés
+
+- Répartition de la luminosité entre les ampoules : même niveau, même flux (chaque ampoule donne la même lumière, pour des ampoules de puissances différentes) ou automatique.
+- Mode bas niveau : quand les ampoules ne peuvent pas toutes rester au-dessus de leur niveau minimum, les dernières de la liste sont éteintes au lieu de scintiller.
+- Réglages par ampoule (Configurer > Réglages d'une ampoule) : flux ou puissance, niveau minimum, courbe de gradation.
+- Les attributs de la lumière indiquent la répartition utilisée et le niveau envoyé à chaque ampoule.
+- Les options sont désormais un menu : Réglages du luminaire, Réglages d'une ampoule. Les réglages existants sont conservés.
+
+
 ## 0.0.2 - 2026-12-16
 
 ### English
