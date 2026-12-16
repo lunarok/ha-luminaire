@@ -8,6 +8,45 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 1.1.0 - 2026-12-16
+
+### English
+
+#### New
+
+- **Slow bulbs**: the luminaire learns each bulb's answer time (median of its last 20 answers) and waits for it before checking, up to 60 s. Optional per-bulb check delay. Diagnostics show `response_times` and `check_delays`.
+- **Real temperature range** per bulb (real minimum and maximum), for bulbs that announce a wider range than they reach. Used for the luminaire's range and to clamp what is sent. Diagnostics list bulbs that answered with a temperature far from the one sent (`kelvin_mismatches`).
+- **Two-point temperature correction** per bulb: warm offset (2700 K) and cool offset (5000 K), linear in between. The existing single offset still applies when they are empty.
+- New colour temperature range **Union, white only**: the widest range, but no bulb is switched to a colour to reach a temperature.
+- Documentation: how to match brands by eye, and why the colour mode cannot make the warm white of different brands even.
+
+#### Fixes
+
+- A bulb is only reported out of sync after the last retry and a grace period, so a late answer no longer raises a passing alarm.
+
+#### Breaking changes
+
+- None: existing settings keep their meaning.
+
+### Français
+
+#### Nouveautés
+
+- **Ampoules lentes** : le luminaire apprend le temps de réponse de chaque ampoule (médiane de ses 20 dernières réponses) et l'attend avant de vérifier, jusqu'à 60 s. Délai de vérification facultatif par ampoule. Les diagnostics indiquent `response_times` et `check_delays`.
+- **Plage de températures réelle** par ampoule (minimum et maximum réels), pour les ampoules qui annoncent une plage plus large que celle qu'elles atteignent. Utilisée pour la plage du luminaire et pour borner ce qui est envoyé. Les diagnostics listent les ampoules qui ont répondu avec une température éloignée de celle envoyée (`kelvin_mismatches`).
+- **Correction de température en deux points** par ampoule : au chaud (2700 K) et au froid (5000 K), linéaire entre les deux. La correction unique existante s'applique quand elles sont vides.
+- Nouvelle plage de températures **Union, blanc seulement** : la plage la plus large, sans jamais passer une ampoule en couleur pour atteindre une température.
+- Documentation : comment accorder des marques à l'œil, et pourquoi le mode couleur ne peut pas homogénéiser le blanc chaud de marques différentes.
+
+#### Corrections
+
+- Une ampoule n'est déclarée désynchronisée qu'après la dernière relance et un délai de grâce : une réponse tardive ne déclenche plus d'alerte passagère.
+
+#### Changements cassants
+
+- Aucun : les réglages existants gardent leur sens.
+
+
 ## 1.0.1 - 2026-12-16
 
 ### English
