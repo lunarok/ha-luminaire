@@ -186,6 +186,9 @@ brightness reported by the bulb; nothing when unavailable (power cut). The rated
 power is the bulb's *Power* setting, or its light output at 100 lm per watt.
 Bulbs with neither are listed in `bulbs_without_power` and count as 0.
 
+Turning the estimate off removes both sensors and their history; turning it
+back on creates them again.
+
 To replace a Powercalc sensor without losing history, keep both for a while,
 then remove the Powercalc one, or give the luminaire's sensor its entity id.
 

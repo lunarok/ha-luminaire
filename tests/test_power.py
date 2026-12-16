@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -74,3 +75,27 @@ async def test_sensors_can_be_turned_off(
     await setup_luminaire(hass, bulbs, estimate_power=False)
     assert hass.states.get(POWER) is None
     assert hass.states.get(ENERGY) is None
+
+
+async def test_turning_off_removes_sensors(
+    hass: HomeAssistant, bulbs: dict[str, FakeBulb]
+) -> None:
+    """Turning the estimate off leaves no orphan sensor in the registry."""
+    entry = await setup_luminaire(hass, bulbs)
+    registry = er.async_get(hass)
+    assert registry.async_get(POWER) is not None
+    assert registry.async_get(ENERGY) is not None
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "estimate_power": False}
+    )
+    await hass.async_block_till_done()
+    assert registry.async_get(POWER) is None
+    assert registry.async_get(ENERGY) is None
+    assert hass.states.get(POWER) is None
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "estimate_power": True}
+    )
+    await hass.async_block_till_done()
+    assert registry.async_get(POWER) is not None

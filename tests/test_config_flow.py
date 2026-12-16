@@ -8,11 +8,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import (
     area_registry as ar,
+    config_validation as cv,
     device_registry as dr,
     entity_registry as er,
     issue_registry as ir,
 )
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+import voluptuous_serialize
 
 from custom_components.luminaire.const import (
     CONF_BULB,
@@ -288,6 +290,54 @@ async def test_bulb_settings(hass: HomeAssistant, luminaire: MockConfigEntry) ->
     )
     await hass.async_block_till_done()
     assert luminaire.options[CONF_BULBS] == {}
+
+
+async def _bulb_form(hass: HomeAssistant, entry: MockConfigEntry) -> dict:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "bulb"}
+    )
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_BULB: MEMBERS[0]}
+    )
+
+
+async def test_bulb_settings_prefilled(
+    hass: HomeAssistant, luminaire: MockConfigEntry
+) -> None:
+    """Every saved setting shows in the form, and saving it unchanged keeps it."""
+    saved = {
+        CONF_LUMENS: 806.0,
+        "watts": 7.0,
+        CONF_MIN_LEVEL: 3.0,
+        CONF_GAMMA: 1.3,
+        "kelvin_offset": -700.0,
+        "no_transition_on": True,
+        "standby_watts": 0.3,
+        "start_level": 20.0,
+    }
+    result = await _bulb_form(hass, luminaire)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], saved)
+    await hass.async_block_till_done()
+    assert luminaire.options[CONF_BULBS][MEMBERS[0]] == saved
+
+    result = await _bulb_form(hass, luminaire)
+    shown = {}
+    for field in voluptuous_serialize.convert(
+        result["data_schema"], custom_serializer=cv.custom_serializer
+    ):
+        assert field["description"]["suggested_value"] == saved[field["name"]]
+        if "default" in field:
+            assert field["default"] == saved[field["name"]]
+        shown[field["name"]] = field["description"]["suggested_value"]
+    assert shown == saved
+
+    # What the frontend sends back when nothing is changed.
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], result["data_schema"]({})
+    )
+    await hass.async_block_till_done()
+    assert luminaire.options[CONF_BULBS][MEMBERS[0]] == saved
 
 
 async def test_setup_and_unload(hass: HomeAssistant) -> None:
