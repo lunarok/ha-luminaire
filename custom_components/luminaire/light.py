@@ -123,6 +123,11 @@ class LuminaireLight(LuminaireEntity, LightEntity, RestoreEntity):
         """Return the bulbs and those that did not follow."""
         return {
             "members": self.controller.members,
+            "member_levels": {
+                member: 0 if level is None or not self.is_on else round(level * 100)
+                for member, level in self.controller.levels.items()
+            },
+            "distribution": self.controller.effective_distribution,
             "desynced": sorted(self.controller.desynced),
         }
 

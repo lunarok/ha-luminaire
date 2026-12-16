@@ -10,8 +10,15 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.luminaire.const import (
+    CONF_BULB,
+    CONF_BULBS,
+    CONF_DISTRIBUTION,
+    CONF_GAMMA,
     CONF_HIDE_MEMBERS,
+    CONF_LOW_LEVEL,
+    CONF_LUMENS,
     CONF_MEMBERS,
+    CONF_MIN_LEVEL,
     CONF_RETRIES,
     CONF_VERIFY_DELAY,
     DOMAIN,
@@ -45,6 +52,8 @@ async def test_create_luminaire(hass: HomeAssistant) -> None:
         CONF_HIDE_MEMBERS: True,
         CONF_VERIFY_DELAY: 5.0,
         CONF_RETRIES: 2,
+        CONF_DISTRIBUTION: "auto",
+        CONF_LOW_LEVEL: True,
     }
 
 
@@ -81,26 +90,38 @@ async def test_duplicate_name(hass: HomeAssistant) -> None:
     assert result["reason"] == "already_configured"
 
 
+async def _settings(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    assert result["step_id"] == "settings"
+    return result["flow_id"]
+
+
+SETTINGS = {
+    CONF_HIDE_MEMBERS: False,
+    CONF_VERIFY_DELAY: 3,
+    CONF_RETRIES: 1,
+    CONF_DISTRIBUTION: "same_flux",
+    CONF_LOW_LEVEL: False,
+}
+
+
 async def test_options_flow(hass: HomeAssistant, luminaire: MockConfigEntry) -> None:
     """Options change the checks; the luminaire itself cannot be a member."""
-    result = await hass.config_entries.options.async_init(luminaire.entry_id)
-    assert result["type"] is FlowResultType.FORM
-    user_input = {
-        CONF_MEMBERS: [*MEMBERS, "light.kitchen_pendant"],
-        CONF_HIDE_MEMBERS: False,
-        CONF_VERIFY_DELAY: 3,
-        CONF_RETRIES: 1,
-    }
+    flow_id = await _settings(hass, luminaire)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input
+        flow_id, {CONF_MEMBERS: [*MEMBERS, "light.kitchen_pendant"], **SETTINGS}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert luminaire.options == {
         CONF_MEMBERS: MEMBERS,
-        CONF_HIDE_MEMBERS: False,
+        **SETTINGS,
         CONF_VERIFY_DELAY: 3.0,
-        CONF_RETRIES: 1,
+        CONF_BULBS: {},
     }
     assert luminaire.state is config_entries.ConfigEntryState.LOADED
     # Bulbs are shown again once hiding is turned off.
@@ -112,14 +133,54 @@ async def test_options_need_two_bulbs(
     hass: HomeAssistant, luminaire: MockConfigEntry
 ) -> None:
     """Options refuse a luminaire with a single bulb."""
-    result = await hass.config_entries.options.async_init(luminaire.entry_id)
+    flow_id = await _settings(hass, luminaire)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {
-            CONF_MEMBERS: MEMBERS[:1],
-            CONF_HIDE_MEMBERS: True,
-            CONF_VERIFY_DELAY: 5,
-            CONF_RETRIES: 2,
-        },
+        flow_id, {CONF_MEMBERS: MEMBERS[:1], **SETTINGS}
     )
     assert result["errors"] == {CONF_MEMBERS: "not_enough_members"}
+
+
+async def test_bulb_settings(hass: HomeAssistant, luminaire: MockConfigEntry) -> None:
+    """One bulb's settings are saved, and dropped when the bulb leaves."""
+    result = await hass.config_entries.options.async_init(luminaire.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "bulb"}
+    )
+    assert result["step_id"] == "bulb"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_BULB: MEMBERS[0]}
+    )
+    assert result["step_id"] == "bulb_settings"
+    assert result["description_placeholders"]["bulb"] == "Pendant left"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LUMENS: 806, CONF_MIN_LEVEL: 2, CONF_GAMMA: 1.2}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert luminaire.options[CONF_BULBS] == {
+        MEMBERS[0]: {CONF_LUMENS: 806.0, CONF_MIN_LEVEL: 2.0, CONF_GAMMA: 1.2}
+    }
+
+    # Removing the bulb from the luminaire drops its settings.
+    flow_id = await _settings(hass, luminaire)
+    other = "light.pendant_extra"
+    hass.states.async_set(other, "off")
+    await hass.config_entries.options.async_configure(
+        flow_id, {CONF_MEMBERS: [MEMBERS[1], other], **SETTINGS}
+    )
+    await hass.async_block_till_done()
+    assert luminaire.options[CONF_BULBS] == {}
+
+
+async def test_setup_and_unload(hass: HomeAssistant) -> None:
+    """An entry sets up and unloads cleanly."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_NAME: "Kitchen pendant"},
+        options={CONF_MEMBERS: MEMBERS},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is config_entries.ConfigEntryState.NOT_LOADED

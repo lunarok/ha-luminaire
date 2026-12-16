@@ -111,10 +111,10 @@ MEMBERS = ["light.pendant_left", "light.pendant_right"]
 
 
 async def setup_luminaire(
-    hass: HomeAssistant, bulbs: dict[str, FakeBulb], **options: Any
+    hass: HomeAssistant, fake_bulbs: dict[str, FakeBulb], **options: Any
 ) -> MockConfigEntry:
     """Set up the bulbs and a luminaire over them."""
-    setup_test_component_platform(hass, "light", list(bulbs.values()))
+    setup_test_component_platform(hass, "light", list(fake_bulbs.values()))
     assert await async_setup_component(hass, "light", {"light": {"platform": "test"}})
     await hass.async_block_till_done()
     entry = MockConfigEntry(

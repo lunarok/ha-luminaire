@@ -8,17 +8,29 @@ CONF_MEMBERS: Final = "members"
 CONF_HIDE_MEMBERS: Final = "hide_members"
 CONF_VERIFY_DELAY: Final = "verify_delay"
 CONF_RETRIES: Final = "retries"
+CONF_DISTRIBUTION: Final = "distribution"
+CONF_LOW_LEVEL: Final = "low_level"
+CONF_BULBS: Final = "bulbs"
+CONF_BULB: Final = "bulb"
+CONF_LUMENS: Final = "lumens"
+CONF_WATTS: Final = "watts"
+CONF_MIN_LEVEL: Final = "min_level"
+CONF_GAMMA: Final = "gamma"
 
 DEFAULT_HIDE_MEMBERS: Final = True
 DEFAULT_VERIFY_DELAY: Final = 5.0
 DEFAULT_RETRIES: Final = 2
+DEFAULT_DISTRIBUTION: Final = "auto"
+DEFAULT_LOW_LEVEL: Final = True
+DEFAULT_MIN_LEVEL: Final = 1.0
+DEFAULT_GAMMA: Final = 1.0
+# Light output of a LED bulb per watt, used when only the power is known.
+LED_LUMENS_PER_WATT: Final = 100.0
 
 MIN_MEMBERS: Final = 2
 
 # A member is on target when its brightness is within this many steps (0-255).
 BRIGHTNESS_TOLERANCE: Final = 5
-# Lowest brightness sent to a member that should be on (1 % of 255).
-MIN_MEMBER_BRIGHTNESS: Final = 3
 # After a command, a member state that contradicts it is corrected for this long
 # (on top of the verification delay), for late commands that arrive out of order.
 LATE_STATE_WINDOW: Final = 30.0

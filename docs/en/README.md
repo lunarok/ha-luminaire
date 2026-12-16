@@ -21,8 +21,8 @@ one without touching the others.
 
 - **One command per bulb, sent in parallel**, rather than one broadcast to a
   radio group: every bulb gets its own command.
-- **Same level for every bulb** (light output and per-bulb curves come in a
-  later version).
+- **Brightness split** between bulbs: same level, or same flux for bulbs of
+  different power (see below).
 - **Colour temperature range**: the luminaire offers the range that *every*
   bulb can reach (the intersection), so it always looks even. A temperature is
   also clamped to each bulb's own range before it is sent. If the ranges do not
@@ -32,6 +32,41 @@ one without touching the others.
 - **The luminaire reports what was asked**, not an average of the bulbs, and
   does not flip while a bulb is being corrected. This keeps automatic lighting
   integrations happy.
+
+## Brightness split
+
+*Configure > Luminaire settings > Brightness split*:
+
+- **Same level**: every bulb gets the same percentage.
+- **Same flux**: every bulb gives the same amount of light (lumens). With bulbs
+  of different power, the stronger ones are pushed less, so the luminaire looks
+  even. When a bulb cannot give its share (at high brightness), it is at 100 %
+  and the others make up for it. It needs every bulb's light output (see
+  below); otherwise the luminaire falls back to the same level.
+- **Automatic** (default): same flux when the light outputs are known and
+  differ, same level otherwise.
+
+The light attribute `distribution` shows the split actually used, and
+`member_levels` the level sent to each bulb (0 = off).
+
+**Low level** (on by default): when the bulbs cannot all stay at or above their
+minimum level, the last bulbs of the list are turned off and the first ones give
+the light, instead of every bulb flickering at a level it cannot hold. Order the
+bulbs so that the one to keep (for example the middle one) comes first.
+
+## Bulb settings
+
+*Configure > Bulb settings*, then pick a bulb:
+
+| Setting | Meaning | Default |
+|---|---|---|
+| Light output (lm) | Light at full brightness, on the box or the bulb | |
+| Power (W) | Used when the light output is unknown, counted as 100 lm per watt (LED) | |
+| Minimum level (%) | Below this level the bulb does not light reliably | 1 |
+| Dimming curve | 1 for a linear bulb; above 1 if it looks too bright at low levels compared with the others, below 1 if too dim | 1.0 |
+
+To find a bulb's light output, look for "lm" on the box or the bulb, or in the
+model's page on the manufacturer's site.
 
 ## Reliability: check and retry
 
@@ -60,7 +95,7 @@ another luminaire still hides them. Bulbs you hid yourself are left alone.
 
 | Entity | Meaning |
 |---|---|
-| `light.<name>` | The luminaire. Attributes: `members`, `desynced` |
+| `light.<name>` | The luminaire. Attributes: `members`, `member_levels`, `distribution`, `desynced` |
 | `binary_sensor.<name>_bulbs_out_of_sync` | On when a bulb did not follow after the retries. Attribute: `members` |
 
 ## Actions

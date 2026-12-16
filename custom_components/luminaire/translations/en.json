@@ -9,14 +9,18 @@
           "members": "Bulbs",
           "hide_members": "Hide the bulbs",
           "verify_delay": "Check delay",
-          "retries": "Retries"
+          "retries": "Retries",
+          "distribution": "Brightness split",
+          "low_level": "Low level: turn some bulbs off"
         },
         "data_description": {
           "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
           "members": "The lights that make up this luminaire. Pick at least two.",
           "hide_members": "Hide the bulbs so that only the luminaire shows up in dashboards and voice assistants. Kept hidden even if something shows them again.",
           "verify_delay": "How long to wait, after each command and its transition, before checking each bulb.",
-          "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync."
+          "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync.",
+          "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
+          "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light."
         }
       }
     },
@@ -31,19 +35,55 @@
   "options": {
     "step": {
       "init": {
+        "title": "Luminaire",
+        "menu_options": {
+          "settings": "Luminaire settings",
+          "bulb": "Bulb settings"
+        }
+      },
+      "settings": {
         "title": "Luminaire settings",
         "description": "[Documentation]({docs_url})",
         "data": {
           "members": "Bulbs",
           "hide_members": "Hide the bulbs",
           "verify_delay": "Check delay",
-          "retries": "Retries"
+          "retries": "Retries",
+          "distribution": "Brightness split",
+          "low_level": "Low level: turn some bulbs off"
         },
         "data_description": {
-          "members": "The lights that make up this luminaire. Pick at least two.",
+          "members": "The lights that make up this luminaire. Pick at least two. The order counts in low level mode: the first bulbs stay on longest.",
           "hide_members": "Hide the bulbs so that only the luminaire shows up in dashboards and voice assistants. Kept hidden even if something shows them again.",
           "verify_delay": "How long to wait, after each command and its transition, before checking each bulb.",
-          "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync."
+          "retries": "How many times a bulb that did not follow is sent the command again before it is reported as out of sync.",
+          "distribution": "How the brightness is split between bulbs. Same flux gives every bulb the same amount of light, for bulbs of different power; it needs each bulb's light output (Configure > Bulb settings). Automatic picks same flux when the outputs are known and differ.",
+          "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light."
+        }
+      },
+      "bulb": {
+        "title": "Bulb settings",
+        "data": {
+          "bulb": "Bulb"
+        },
+        "data_description": {
+          "bulb": "The bulb to set up."
+        }
+      },
+      "bulb_settings": {
+        "title": "{bulb}",
+        "description": "Light output, minimum level and curve of this bulb. [Documentation]({docs_url})",
+        "data": {
+          "lumens": "Light output",
+          "watts": "Power",
+          "min_level": "Minimum level",
+          "gamma": "Dimming curve"
+        },
+        "data_description": {
+          "lumens": "Light output at full brightness, on the box or the bulb (lumens).",
+          "watts": "Power of the bulb, used when the light output is unknown (counted as 100 lm per watt for an LED).",
+          "min_level": "Below this level the bulb does not light reliably.",
+          "gamma": "1 for a linear bulb. Above 1 if the bulb looks too bright at low levels compared with the others, below 1 if it looks too dim."
         }
       }
     },
@@ -60,6 +100,17 @@
           },
           "desynced": {
             "name": "Bulbs out of sync"
+          },
+          "member_levels": {
+            "name": "Level sent to each bulb"
+          },
+          "distribution": {
+            "name": "Brightness split",
+            "state": {
+              "auto": "Automatic",
+              "same_level": "Same level",
+              "same_flux": "Same flux"
+            }
           }
         }
       }
@@ -79,6 +130,15 @@
     "resync": {
       "name": "Resync",
       "description": "Sends the luminaire's state to every bulb again."
+    }
+  },
+  "selector": {
+    "distribution": {
+      "options": {
+        "auto": "Automatic",
+        "same_level": "Same level",
+        "same_flux": "Same flux"
+      }
     }
   }
 }

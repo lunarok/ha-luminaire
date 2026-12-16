@@ -70,7 +70,7 @@ def test_commands() -> None:
         color_mode=ColorMode.COLOR_TEMP,
         color_temp_kelvin=2000,
     )
-    white = member_command(target, WHITE, transition=2)
+    white = member_command(target, WHITE, level=0.01, transition=2)
     assert white == MemberCommand(
         "turn_on",
         {"transition": 2, "brightness": 3, "color_temp_kelvin": 2700},
@@ -79,6 +79,8 @@ def test_commands() -> None:
     )
     assert member_command(target, SWITCH).data == {}
     assert member_command(Target(is_on=False), COLOUR).service == "turn_off"
+    # Turned off by the low level mode.
+    assert member_command(target, COLOUR, level=None).service == "turn_off"
 
     hs = Target(is_on=True, brightness=128, color_mode=ColorMode.HS, hs_color=(30, 50))
     assert member_command(hs, COLOUR).data["hs_color"] == (30, 50)

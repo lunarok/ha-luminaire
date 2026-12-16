@@ -20,7 +20,7 @@ from homeassistant.components.light import (
     ColorMode,
 )
 
-from .const import BRIGHTNESS_TOLERANCE, MIN_MEMBER_BRIGHTNESS
+from .const import BRIGHTNESS_TOLERANCE
 
 COLOR_MODES = {
     ColorMode.HS,
@@ -140,18 +140,24 @@ class MemberCommand:
 
 
 def member_command(
-    target: Target, member: MemberCapabilities, transition: float | None = None
+    target: Target,
+    member: MemberCapabilities,
+    level: float | None = 1.0,
+    transition: float | None = None,
 ) -> MemberCommand:
-    """Return the command that brings one bulb to the luminaire's target."""
+    """Return the command that brings one bulb to the luminaire's target.
+
+    level is the bulb's share from the distribution (0-1); None turns it off.
+    """
     data: dict[str, Any] = {}
     if transition is not None:
         data[ATTR_TRANSITION] = transition
-    if not target.is_on:
+    if not target.is_on or level is None:
         return MemberCommand("turn_off", data, expected_on=False)
 
     brightness: int | None = None
     if member.dimmable:
-        brightness = max(MIN_MEMBER_BRIGHTNESS, min(255, target.brightness))
+        brightness = max(1, min(255, round(level * 255)))
         data[ATTR_BRIGHTNESS] = brightness
 
     if target.color_mode == ColorMode.HS and target.hs_color is not None:

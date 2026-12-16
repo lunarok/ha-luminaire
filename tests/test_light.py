@@ -219,3 +219,43 @@ async def test_restore_does_not_send(
     assert state.state == STATE_ON
     assert state.attributes[ATTR_BRIGHTNESS] == 42
     assert all(bulb.calls == [] for bulb in bulbs.values())
+
+
+async def test_same_flux(hass: HomeAssistant, bulbs: dict[str, FakeBulb]) -> None:
+    """Bulbs of different power give the same light; levels are shown."""
+    await setup_luminaire(
+        hass,
+        bulbs,
+        verify_delay=0.01,
+        bulbs={MEMBERS[0]: {"lumens": 900}, MEMBERS[1]: {"watts": 6}},
+    )
+    await _call(hass, "turn_on", brightness=128)
+    state = hass.states.get(LUMINAIRE)
+    # The luminaire reports what was asked.
+    assert state.attributes[ATTR_BRIGHTNESS] == 128
+    assert state.attributes["distribution"] == "same_flux"
+    # 1500 lm * 128/255 = 753 lm, 376 lm each: 900 lm bulb at 42 %, 600 lm at 63 %.
+    assert state.attributes["member_levels"] == {MEMBERS[0]: 42, MEMBERS[1]: 63}
+    assert hass.states.get(MEMBERS[0]).attributes[ATTR_BRIGHTNESS] == 107
+    assert hass.states.get(MEMBERS[1]).attributes[ATTR_BRIGHTNESS] == 160
+
+
+async def test_low_level_turns_a_bulb_off(
+    hass: HomeAssistant, bulbs: dict[str, FakeBulb]
+) -> None:
+    """Below the minimum levels, the last bulb is turned off and checked off."""
+    await setup_luminaire(
+        hass,
+        bulbs,
+        verify_delay=0.01,
+        bulbs={MEMBERS[0]: {"min_level": 10}, MEMBERS[1]: {"min_level": 10}},
+    )
+    events = async_capture_events(hass, EVENT_MEMBER_DESYNCED)
+    await _call(hass, "turn_on", brightness=13)
+    assert hass.states.get(MEMBERS[0]).state == STATE_ON
+    assert hass.states.get(MEMBERS[1]).state == STATE_OFF
+    assert hass.states.get(LUMINAIRE).attributes["member_levels"] == {
+        MEMBERS[0]: 10,
+        MEMBERS[1]: 0,
+    }
+    assert events == []
