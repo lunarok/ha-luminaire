@@ -8,17 +8,121 @@ actually followed the command.
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import Platform
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
-type LuminaireConfigEntry = ConfigEntry
+from .const import (
+    CONF_HIDE_MEMBERS,
+    CONF_MEMBERS,
+    CONF_RETRIES,
+    CONF_VERIFY_DELAY,
+    DEFAULT_HIDE_MEMBERS,
+    DEFAULT_RETRIES,
+    DEFAULT_VERIFY_DELAY,
+    DOMAIN,
+)
+from .controller import LuminaireController
+
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT]
+
+type LuminaireConfigEntry = ConfigEntry[LuminaireController]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -> bool:
     """Set up a luminaire from a config entry."""
-    # Platforms (light, sensors) are added in the next releases.
+    options = entry.options
+    members: list[str] = list(options[CONF_MEMBERS])
+    controller = LuminaireController(
+        hass,
+        entry,
+        members,
+        verify_delay=float(options.get(CONF_VERIFY_DELAY, DEFAULT_VERIFY_DELAY)),
+        retries=int(options.get(CONF_RETRIES, DEFAULT_RETRIES)),
+    )
+    entry.runtime_data = controller
+    entry.async_on_unload(controller.async_start())
+
+    if options.get(CONF_HIDE_MEMBERS, DEFAULT_HIDE_MEMBERS):
+        _async_hide(hass, members)
+
+        @callback
+        def _rehide(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+            entity_id = event.data["entity_id"]
+            if (
+                event.data["action"] == "update"
+                and "hidden_by" in event.data.get("changes", {})
+                # Options may have changed since: only keep what is still asked.
+                and entry.options.get(CONF_HIDE_MEMBERS, DEFAULT_HIDE_MEMBERS)
+                and entity_id in entry.options[CONF_MEMBERS]
+            ):
+                _async_hide(hass, [entity_id])
+
+        entry.async_on_unload(
+            async_track_entity_registry_updated_event(hass, members, _rehide)
+        )
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -> bool:
     """Unload a luminaire config entry."""
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) -> None:
+    """Show the bulbs again when their luminaire is deleted."""
+    _async_unhide(
+        hass, entry.options.get(CONF_MEMBERS, []), exclude_entry=entry.entry_id
+    )
+
+
+async def _async_options_updated(
+    hass: HomeAssistant, entry: LuminaireConfigEntry
+) -> None:
+    """Apply new options: show removed bulbs again and reload."""
+    still_hidden = (
+        entry.options[CONF_MEMBERS]
+        if entry.options.get(CONF_HIDE_MEMBERS, DEFAULT_HIDE_MEMBERS)
+        else []
+    )
+    previous = entry.runtime_data.members
+    _async_unhide(
+        hass,
+        [m for m in previous if m not in still_hidden],
+        exclude_entry=entry.entry_id,
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+@callback
+def _async_hide(hass: HomeAssistant, entity_ids: list[str]) -> None:
+    registry = er.async_get(hass)
+    for entity_id in entity_ids:
+        if (entity := registry.async_get(entity_id)) and entity.hidden_by is None:
+            registry.async_update_entity(
+                entity_id, hidden_by=er.RegistryEntryHider.INTEGRATION
+            )
+
+
+@callback
+def _async_unhide(
+    hass: HomeAssistant, entity_ids: list[str], exclude_entry: str
+) -> None:
+    """Show bulbs we hid, unless another luminaire still hides them."""
+    in_use: set[str] = set()
+    for other in hass.config_entries.async_entries(DOMAIN):
+        if other.entry_id != exclude_entry and other.options.get(
+            CONF_HIDE_MEMBERS, DEFAULT_HIDE_MEMBERS
+        ):
+            in_use.update(other.options.get(CONF_MEMBERS, []))
+    registry = er.async_get(hass)
+    for entity_id in entity_ids:
+        if entity_id in in_use:
+            continue
+        entity = registry.async_get(entity_id)
+        if entity and entity.hidden_by is er.RegistryEntryHider.INTEGRATION:
+            registry.async_update_entity(entity_id, hidden_by=None)

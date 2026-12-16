@@ -10,8 +10,9 @@ a **luminaire**:
 - it sends the command to every bulb and **checks that each of them followed**,
   retrying the ones that did not.
 
-> **Status: in development.** Version 0.0.x only sets up the repository and
-> the configuration flow; the luminaire light itself arrives in 0.1.
+> **Status: early versions (0.0.x).** The luminaire light works: one command
+> per bulb, checks and retries, same level for every bulb, hidden bulbs. Test it
+> on a non-critical group first.
 
 ## Roadmap
 

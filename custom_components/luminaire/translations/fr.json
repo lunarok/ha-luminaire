@@ -6,20 +6,79 @@
         "description": "Un luminaire est une seule lumière qui pilote plusieurs ampoules et vérifie que chacune a suivi l'ordre. [Documentation]({docs_url})",
         "data": {
           "name": "Nom",
-          "members": "Ampoules"
+          "members": "Ampoules",
+          "hide_members": "Masquer les ampoules",
+          "verify_delay": "Délai de vérification",
+          "retries": "Relances"
         },
         "data_description": {
           "name": "Nom de la lumière affichée par Home Assistant, par exemple « Suspension cuisine ».",
-          "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux."
+          "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux.",
+          "hide_members": "Masque les ampoules pour que seul le luminaire apparaisse dans les tableaux de bord et les assistants vocaux. Le masquage est maintenu si quelque chose les réaffiche.",
+          "verify_delay": "Temps d'attente, après chaque ordre et sa transition, avant de vérifier chaque ampoule.",
+          "retries": "Nombre de fois où l'ordre est renvoyé à une ampoule qui ne l'a pas suivi, avant de la signaler désynchronisée."
         }
       }
     },
     "error": {
       "name_required": "Saisissez un nom.",
-      "not_enough_members": "Choisissez au moins deux ampoules."
+      "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire."
     },
     "abort": {
       "already_configured": "Un luminaire porte déjà ce nom."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages du luminaire",
+        "description": "[Documentation]({docs_url})",
+        "data": {
+          "members": "Ampoules",
+          "hide_members": "Masquer les ampoules",
+          "verify_delay": "Délai de vérification",
+          "retries": "Relances"
+        },
+        "data_description": {
+          "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux.",
+          "hide_members": "Masque les ampoules pour que seul le luminaire apparaisse dans les tableaux de bord et les assistants vocaux. Le masquage est maintenu si quelque chose les réaffiche.",
+          "verify_delay": "Temps d'attente, après chaque ordre et sa transition, avant de vérifier chaque ampoule.",
+          "retries": "Nombre de fois où l'ordre est renvoyé à une ampoule qui ne l'a pas suivi, avant de la signaler désynchronisée."
+        }
+      }
+    },
+    "error": {
+      "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire."
+    }
+  },
+  "entity": {
+    "light": {
+      "luminaire": {
+        "state_attributes": {
+          "members": {
+            "name": "Ampoules"
+          },
+          "desynced": {
+            "name": "Ampoules désynchronisées"
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "desynced": {
+        "name": "Ampoules désynchronisées",
+        "state_attributes": {
+          "members": {
+            "name": "Ampoules"
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "resync": {
+      "name": "Resynchroniser",
+      "description": "Renvoie l'état du luminaire à toutes ses ampoules."
     }
   }
 }
