@@ -1,0 +1,43 @@
+name: Release assets
+
+# Reusable: checks that an existing release's tag matches manifest.json and
+# attaches luminaire.zip to it. Can also be run by hand on an existing tag.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Tag matches manifest version
+        run: |
+          version=$(jq -r .version custom_components/luminaire/manifest.json)
+          if [ "v${version}" != "$TAG" ]; then
+            echo "Tag $TAG does not match manifest.json version $version" >&2
+            exit 1
+          fi
+      - name: Build and attach luminaire.zip
+        run: |
+          cd custom_components/luminaire
+          zip -r ../../luminaire.zip . -x '*/__pycache__/*' '__pycache__/*'
+          cd ../..
+          gh release upload "$TAG" luminaire.zip --clobber

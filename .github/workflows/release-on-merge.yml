@@ -1,0 +1,57 @@
+name: Release on merge
+
+# Every merged pull request ships a release. The patch number is increased
+# automatically when manifest.json still holds an already released version.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: release
+        name: Bump version, update CHANGELOG, tag and release
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          printf '%s\n' "$BODY" | python3 scripts/release_notes.py extract > /tmp/notes.md
+          version=$(git tag --list | python3 scripts/next_version.py)
+          tag="v${version}"
+          python3 scripts/update_changelog.py "$version" "$(date -u +%F)" < /tmp/notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add custom_components/luminaire/manifest.json CHANGELOG.md
+          git commit -m "Release ${tag} (#${PR})"
+          git push origin HEAD:main
+          prerelease=""
+          case "$version" in 0.0.*) prerelease="--prerelease" ;; esac
+          gh release create "$tag" --target "$(git rev-parse HEAD)" --title "$tag" \
+            --notes-file /tmp/notes.md $prerelease
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  assets:
+    needs: tag
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: write
