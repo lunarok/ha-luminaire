@@ -39,8 +39,12 @@ from .const import (
     EVENT_MEMBER_RESYNCED,
     EXTERNAL_FOLLOW,
     EXTERNAL_RESTORE,
+    IDENTIFY_BLINKS,
+    IDENTIFY_HALF_PERIOD,
     LATE_STATE_WINDOW,
     LED_LUMENS_PER_WATT,
+    SEND_GROUP,
+    SEND_UNICAST,
     START_LEVEL_DELAY,
     WHITE_IN_COLOR_TEMPERATURE,
 )
@@ -78,6 +82,7 @@ class LuminaireController:
         max_unavailable: int | None = None,
         union: bool = False,
         white_in_color: str = WHITE_IN_COLOR_TEMPERATURE,
+        radio_group: str | None = None,
     ) -> None:
         """Initialise the controller; call async_start to begin watching bulbs."""
         self.hass = hass
@@ -92,6 +97,10 @@ class LuminaireController:
         self.max_unavailable = max_unavailable
         self.union = union
         self.white_in_color = white_in_color
+        self.radio_group = radio_group
+        self.last_send: str | None = None
+        self._overrides: dict[str, float] = {}
+        self._identifying: set[str] = set()
         self.levels: dict[str, float | None] = {}
         self.target = Target()
         self.entity_id: str | None = None
@@ -196,6 +205,7 @@ class LuminaireController:
         self._command_time = time.monotonic()
         self._context = Context()
         self._late_corrections = {}
+        self._overrides = {}
         self.levels = dict(
             zip(
                 self.members,
@@ -220,10 +230,94 @@ class LuminaireController:
             )
             for member in self.members
         }
-        await asyncio.gather(*(self._send(m) for m in self.available_members))
+        await self._send_all()
+        self._start_verification()
+
+    @property
+    def overrides(self) -> dict[str, float]:
+        """Return the bulbs set apart by set_member_level, with their level."""
+        return self._overrides
+
+    def _start_verification(self) -> None:
+        self._cancel_verification()
         self._verify_task = self.entry.async_create_background_task(
             self.hass, self._verify(), f"luminaire verify {self.entry.entry_id}"
         )
+
+    async def _send_all(self) -> None:
+        """Send the commands: once to the radio group when they are all alike."""
+        if (command := self._group_command()) is not None:
+            self.last_send = SEND_GROUP
+            try:
+                await self.hass.services.async_call(
+                    LIGHT_DOMAIN,
+                    command.service,
+                    {ATTR_ENTITY_ID: self.radio_group, **command.data},
+                    blocking=True,
+                    context=self._context,
+                )
+            except HomeAssistantError as err:
+                _LOGGER.warning("Command to %s failed: %s", self.radio_group, err)
+            else:
+                return
+        self.last_send = SEND_UNICAST
+        await asyncio.gather(*(self._send(m) for m in self.available_members))
+
+    def _group_command(self) -> MemberCommand | None:
+        """Return the command shared by every available bulb, if there is one.
+
+        A per-bulb level, colour or start level means each bulb needs its own
+        command; then the bulbs are sent one by one.
+        """
+        if not self.radio_group or not _is_available(
+            self.hass.states.get(self.radio_group)
+        ):
+            return None
+        commands = [self._live_command(m) for m in self.available_members]
+        if not commands:
+            return None
+        first = commands[0]
+        for command in commands:
+            if command.start_data is not None or (command.service, command.data) != (
+                first.service,
+                first.data,
+            ):
+                return None
+        return first
+
+    async def async_set_member_level(
+        self, member: str, level: float, transition: float | None = None
+    ) -> None:
+        """Set one bulb's level until the next command of the luminaire."""
+        self._overrides[member] = level
+        self.levels[member] = level
+        self.commands[member] = self._live_command(member, transition)
+        self._command_time = time.monotonic()
+        self._late_corrections.pop(member, None)
+        await self._send(member, transition)
+        self._start_verification()
+
+    async def async_identify(self, member: str) -> None:
+        """Blink a bulb so that it can be found, then give it its state back."""
+        self._identifying.add(member)
+        try:
+            for _ in range(IDENTIFY_BLINKS):
+                for service, data in (
+                    ("turn_on", {ATTR_BRIGHTNESS: 255}),
+                    ("turn_off", {}),
+                ):
+                    await self.hass.services.async_call(
+                        LIGHT_DOMAIN,
+                        service,
+                        {ATTR_ENTITY_ID: member, **data},
+                        blocking=True,
+                        context=self._context,
+                    )
+                    await asyncio.sleep(IDENTIFY_HALF_PERIOD)
+        finally:
+            self._identifying.discard(member)
+            self._command_time = time.monotonic()
+            await self._send(member)
 
     async def async_resync(self) -> None:
         """Send the current target to every bulb again."""
@@ -243,21 +337,29 @@ class LuminaireController:
             start_level=start / 100 if start else None,
         )
 
-    async def _send(self, member: str) -> None:
+    def _live_command(
+        self, member: str, transition: float | None = None
+    ) -> MemberCommand:
+        """Build a bulb's command now: whether it is off decides the start."""
+        target = self.target
+        if member in self._overrides:
+            target = replace(target, is_on=self._overrides[member] > 0)
+        return member_command(
+            target,
+            self.member_capabilities(member),
+            self.levels.get(member, 1.0),
+            transition if transition is not None else self._transition or None,
+            self.tuning(member),
+            self._member_is_on(member),
+            self.white_in_color,
+        )
+
+    async def _send(self, member: str, transition: float | None = None) -> None:
         command = self.commands.get(member)
         if command is None:
             return
         if command.service == "turn_on":
-            # Rebuild the command: whether the bulb is off now decides the start.
-            command = member_command(
-                self.target,
-                self.member_capabilities(member),
-                self.levels.get(member, 1.0),
-                self._transition or None,
-                self.tuning(member),
-                self._member_is_on(member),
-                self.white_in_color,
-            )
+            command = self._live_command(member, transition)
         try:
             if command.start_data is not None:
                 await self.hass.services.async_call(
@@ -282,7 +384,7 @@ class LuminaireController:
         result = []
         for member, command in self.commands.items():
             state = self.hass.states.get(member)
-            if not _is_available(state):
+            if not _is_available(state) or member in self._identifying:
                 continue
             if not command.matches(state.state, state.attributes):  # type: ignore[union-attr]
                 result.append(member)
@@ -324,6 +426,8 @@ class LuminaireController:
                 self._member_caps.values(), self.union
             )
         command = self.commands.get(member)
+        if member in self._identifying:
+            command = None
         if command is not None and _is_available(new):
             matches = command.matches(new.state, new.attributes)  # type: ignore[union-attr]
             if not _is_available(old) and old is not None and not matches:
@@ -463,6 +567,9 @@ class LuminaireController:
                 for member, c in self.commands.items()
             },
             "distribution": self.effective_distribution,
+            "radio_group": self.radio_group,
+            "last_send": self.last_send,
+            "overrides": self._overrides,
             "levels": self.levels,
             "desynced": self.desynced,
             "verifying": self._verifying(),

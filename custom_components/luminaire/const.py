@@ -30,6 +30,7 @@ CONF_CONFIRM: Final = "confirm"
 CONF_TAKEOVER: Final = "takeover"
 CONF_AREA: Final = "area"
 CONF_DEVICE_NAME: Final = "device_name"
+CONF_RADIO_GROUP: Final = "radio_group"
 
 DEFAULT_HIDE_MEMBERS: Final = True
 DEFAULT_VERIFY_DELAY: Final = 5.0
@@ -70,6 +71,14 @@ EVENT_MEMBER_DESYNCED: Final = "luminaire_member_desynced"
 EVENT_MEMBER_RESYNCED: Final = "luminaire_member_resynced"
 
 SERVICE_RESYNC: Final = "resync"
+SERVICE_SET_MEMBER_LEVEL: Final = "set_member_level"
+SERVICE_IDENTIFY: Final = "identify"
+ATTR_MEMBER: Final = "member"
+# identify: how many times a bulb blinks, and how long each half lasts (s).
+IDENTIFY_BLINKS: Final = 3
+IDENTIFY_HALF_PERIOD: Final = 0.6
+SEND_GROUP: Final = "group"
+SEND_UNICAST: Final = "unicast"
 
 DOCS_URL: Final = (
     "https://github.com/lunarok/ha-luminaire/blob/main/docs/{language}/README.md"

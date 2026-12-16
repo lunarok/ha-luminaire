@@ -25,7 +25,8 @@
           "external_changes": "Bulb changed from elsewhere",
           "max_unavailable": "Unavailable bulbs allowed",
           "temperature_range": "Colour temperature range",
-          "white_in_color": "White bulbs in colour mode"
+          "white_in_color": "White bulbs in colour mode",
+          "radio_group": "Radio group"
         },
         "data_description": {
           "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
@@ -40,7 +41,8 @@
           "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
           "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is.",
           "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit.",
-          "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off."
+          "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off.",
+          "radio_group": "Optional. A Zigbee group (ZHA or Zigbee2MQTT) that holds exactly these bulbs. When every bulb gets the same command, it is sent once to the group, so all bulbs change together; each bulb is then checked, and those that did not follow are sent the command one by one. When the bulbs need different commands (split by flux, temperature correction, start level), they are sent one by one."
         }
       },
       "takeover": {
@@ -72,7 +74,9 @@
       "confirm_required": "Check the box to confirm, or close this window to cancel.",
       "group_taken": "This group was already taken over by the luminaire {luminaire}.",
       "group_in_progress": "This group is already being taken over in another window: finish or close it first.",
-      "group_gone": "This group no longer exists: it may have been taken over in another window. Pick another one."
+      "group_gone": "This group no longer exists: it may have been taken over in another window. Pick another one.",
+      "radio_group_invalid": "Pick a light group other than the luminaire and its bulbs.",
+      "radio_group_mismatch": "This group does not hold exactly the bulbs of the luminaire."
     }
   },
   "options": {
@@ -99,7 +103,8 @@
           "external_changes": "Bulb changed from elsewhere",
           "max_unavailable": "Unavailable bulbs allowed",
           "temperature_range": "Colour temperature range",
-          "white_in_color": "White bulbs in colour mode"
+          "white_in_color": "White bulbs in colour mode",
+          "radio_group": "Radio group"
         },
         "data_description": {
           "members": "The lights that make up this luminaire. Pick at least two. The order counts in low level mode: the first bulbs stay on longest.",
@@ -112,7 +117,8 @@
           "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
           "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is.",
           "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit.",
-          "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off."
+          "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off.",
+          "radio_group": "Optional. A Zigbee group (ZHA or Zigbee2MQTT) that holds exactly these bulbs. When every bulb gets the same command, it is sent once to the group, so all bulbs change together; each bulb is then checked, and those that did not follow are sent the command one by one. When the bulbs need different commands (split by flux, temperature correction, start level), they are sent one by one."
         }
       },
       "bulb": {
@@ -150,7 +156,9 @@
       }
     },
     "error": {
-      "not_enough_members": "Pick at least two bulbs, other than this luminaire."
+      "not_enough_members": "Pick at least two bulbs, other than this luminaire.",
+      "radio_group_invalid": "Pick a light group other than the luminaire and its bulbs.",
+      "radio_group_mismatch": "This group does not hold exactly the bulbs of the luminaire."
     }
   },
   "entity": {
@@ -216,6 +224,34 @@
     "resync": {
       "name": "Resync",
       "description": "Sends the luminaire's state to every bulb again."
+    },
+    "set_member_level": {
+      "name": "Set bulb level",
+      "description": "Sets one bulb of the luminaire to its own level, until the next command of the luminaire. The bulb is still checked.",
+      "fields": {
+        "member": {
+          "name": "Bulb",
+          "description": "A bulb of the luminaire."
+        },
+        "brightness_pct": {
+          "name": "Brightness",
+          "description": "Level of the bulb; 0 turns it off."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "Duration of the change."
+        }
+      }
+    },
+    "identify": {
+      "name": "Identify bulb",
+      "description": "Blinks one bulb of the luminaire three times, then gives it its state back.",
+      "fields": {
+        "member": {
+          "name": "Bulb",
+          "description": "A bulb of the luminaire."
+        }
+      }
     }
   },
   "selector": {
@@ -254,6 +290,11 @@
     "shared_bulbs": {
       "title": "Some bulbs of {luminaire} also belong to another luminaire",
       "description": "The bulbs {bulbs} of **{luminaire}** are also in: {others}. Each luminaire sends them its own commands, and with \"restore\" each one puts them back to its own state. Remove them from all but one luminaire, unless this is on purpose. This warning goes away by itself."
+    }
+  },
+  "exceptions": {
+    "not_a_member": {
+      "message": "{member} is not a bulb of {luminaire}."
     }
   }
 }

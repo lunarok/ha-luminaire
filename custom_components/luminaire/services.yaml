@@ -3,3 +3,38 @@ resync:
     entity:
       integration: luminaire
       domain: light
+set_member_level:
+  target:
+    entity:
+      integration: luminaire
+      domain: light
+  fields:
+    member:
+      required: true
+      selector:
+        entity:
+          domain: light
+    brightness_pct:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    transition:
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+identify:
+  target:
+    entity:
+      integration: luminaire
+      domain: light
+  fields:
+    member:
+      required: true
+      selector:
+        entity:
+          domain: light

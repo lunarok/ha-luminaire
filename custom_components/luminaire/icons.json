@@ -12,6 +12,12 @@
   "services": {
     "resync": {
       "service": "mdi:sync"
+    },
+    "set_member_level": {
+      "service": "mdi:lightbulb-on-50"
+    },
+    "identify": {
+      "service": "mdi:lightbulb-question-outline"
     }
   }
 }

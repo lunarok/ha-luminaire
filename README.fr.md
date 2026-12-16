@@ -25,11 +25,12 @@ transition et niveau de démarrage par ampoule, intersection ou union des plages
 de température, ampoules blanches en mode couleur, ampoules membres masquées, reprise d'un groupe existant avec simulation,
 réparations pour les ampoules qui restent désynchronisées, puissance et
 énergie estimées, ampoules modifiées ailleurs (remettre, suivre ou ignorer),
-ampoules disponibles, diagnostics.
+ampoules disponibles, diagnostics, luminaires de même nom dans des pièces
+différentes, envoi rapide par groupe radio puis vérification de chaque ampoule,
+actions `set_member_level` et `identify`.
 
-À venir :
-envoi rapide par groupe radio puis vérification de chaque
-ampoule ; actions `set_member_level` et `identify`.
+À venir : essais réels en vue de la 1.0 ; réglages proposés d'après le modèle
+d'ampoule.
 
 ## Installation
 
