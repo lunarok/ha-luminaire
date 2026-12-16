@@ -87,9 +87,18 @@ retirez-les de votre configuration et créez plutôt le luminaire.
     plage de blancs s'arrête avant reçoit la couleur équivalente (`xy`), et une
     ampoule blanche seule reste à sa limite.
 
+  - *Union, blanc seulement* : la plage la plus large, mais aucune ampoule ne
+    passe en couleur ; chacune reste à sa propre limite.
+
   La température est aussi ramenée dans la plage de chaque ampoule avant
   l'envoi. Si les plages ne se recouvrent pas du tout, c'est l'union qui est
   utilisée.
+
+  Deux marques donnent rarement la même teinte pour la même couleur : à 2200 K
+  obtenus en `xy`, l'une peut tirer vers le rose et l'autre vers le jaune. Le
+  mode couleur ne peut donc pas homogénéiser le blanc chaud de marques
+  différentes ; préférez *Union, blanc seulement*, ou réglez la plage réelle et
+  les corrections des ampoules.
 - **Couleur** : envoyée aux ampoules couleur. Les ampoules blanches seules
   reçoivent la température la plus proche, ou sont éteintes (réglage *Ampoules
   blanches en mode couleur*).
@@ -133,10 +142,26 @@ exemple celle du milieu).
 | Correction de température (K) | Ajoutée à la température envoyée à cette ampoule, pour accorder visuellement les marques (ex. -200 K si elle paraît plus froide) | 0 |
 | Allumer sans transition | Pour les contrôleurs (rubans LED) qui restent noirs quand on les allume avec une transition | non |
 | Puissance en veille (W) | Consommée par l'ampoule éteinte mais alimentée, pour l'estimation de consommation | 0,5 |
+| Température minimale / maximale réelle (K) | La plage que l'ampoule atteint vraiment, quand elle diffère de celle annoncée. Utilisée pour la plage du luminaire et pour borner ce qui est envoyé | vide (annoncée) |
+| Correction au chaud / au froid (K) | Correction de température en deux points, à 2700 K et à 5000 K, linéaire entre les deux, celle du bout le plus proche au-delà. Laissée vide, chacune reprend la correction de température | vide |
+| Délai de vérification (s) | Délai propre à cette ampoule, pour les ampoules lentes ou mal reçues | vide (celui du luminaire) |
 | Niveau de démarrage (%) | Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend | vide |
 
 Pour trouver le flux d'une ampoule, cherchez « lm » sur la boîte ou l'ampoule,
 ou sur la fiche du modèle chez le fabricant.
+
+**Plage réelle.** Certaines ampoules annoncent une plage plus large que celle
+qu'elles atteignent : on leur envoie 2200 K, elles répondent 2702 K. Indiquez
+leur minimum réel, et la plage du luminaire (intersection) reste homogène. Les
+diagnostics listent les ampoules qui ont répondu avec une température éloignée
+de celle envoyée (`kelvin_mismatches`), signe que leur plage réelle est plus
+étroite.
+
+**Accorder des marques à l'œil.** Placez les ampoules côte à côte. Le soir,
+réglez le luminaire à 2700 K et ajustez la *correction au chaud* de l'ampoule
+qui se distingue ; en journée, faites de même à 5000 K avec la *correction au
+froid*. Par exemple -700 K au chaud et -200 K au froid pour une ampoule dont le
+blanc chaud paraît plus froid que celui des autres.
 
 ## Fiabilité : vérifier et relancer
 
@@ -144,6 +169,15 @@ Après chaque ordre, le luminaire attend le délai de vérification (plus la
 transition), puis compare chaque ampoule à ce qui lui a été envoyé : marche ou
 arrêt, et luminosité à 5 pas près sur 255. Une ampoule qui n'a pas suivi reçoit
 de nouveau l'ordre, autant de fois que le nombre de relances.
+
+- **Ampoules lentes** : le temps de réponse de chaque ampoule est appris
+  (médiane de ses 20 dernières réponses, plus la moitié). Quand une ampoule
+  répond d'habitude après le délai de vérification, le luminaire l'attend,
+  jusqu'à 60 s. Une ampoule peut aussi avoir son propre délai dans ses
+  réglages. Les diagnostics indiquent les `response_times` de chaque ampoule et
+  les `check_delays` utilisés.
+- Une ampoule n'est déclarée désynchronisée qu'après la dernière relance **et**
+  un délai de grâce : une réponse tardive ne déclenche plus d'alerte passagère.
 
 - **Ordres en retard** : une ampoule qui change d'état à l'encontre du dernier
   ordre peu après celui-ci (par exemple un allumage reçu après l'extinction) est

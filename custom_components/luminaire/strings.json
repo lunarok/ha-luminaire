@@ -40,7 +40,7 @@
           "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc.",
           "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
           "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is.",
-          "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit.",
+          "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit. Union, white only: the widest range, but no bulb is ever switched to a colour; each one stays at its own limit (two brands seldom give the same tint for the same colour).",
           "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off.",
           "radio_group": "Optional. A Zigbee group (ZHA or Zigbee2MQTT) that holds exactly these bulbs. When every bulb gets the same command, it is sent once to the group, so all bulbs change together; each bulb is then checked, and those that did not follow are sent the command one by one. When the bulbs need different commands (split by flux, temperature correction, start level), they are sent one by one."
         }
@@ -116,7 +116,7 @@
           "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc.",
           "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
           "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is.",
-          "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit.",
+          "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit. Union, white only: the widest range, but no bulb is ever switched to a colour; each one stays at its own limit (two brands seldom give the same tint for the same colour).",
           "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off.",
           "radio_group": "Optional. A Zigbee group (ZHA or Zigbee2MQTT) that holds exactly these bulbs. When every bulb gets the same command, it is sent once to the group, so all bulbs change together; each bulb is then checked, and those that did not follow are sent the command one by one. When the bulbs need different commands (split by flux, temperature correction, start level), they are sent one by one."
         }
@@ -141,7 +141,12 @@
           "kelvin_offset": "Temperature offset",
           "no_transition_on": "Turn on without transition",
           "start_level": "Start level",
-          "standby_watts": "Standby power"
+          "standby_watts": "Standby power",
+          "real_min_kelvin": "Real minimum temperature",
+          "real_max_kelvin": "Real maximum temperature",
+          "warm_offset": "Warm offset (2700 K)",
+          "cool_offset": "Cool offset (5000 K)",
+          "bulb_verify_delay": "Check delay"
         },
         "data_description": {
           "lumens": "Light output at full brightness, on the box or the bulb (lumens).",
@@ -151,14 +156,20 @@
           "kelvin_offset": "Added to the colour temperature sent to this bulb, to match bulbs of different brands visually (for example -200 K if it looks cooler than the others).",
           "no_transition_on": "For controllers that stay dark when turned on from off with a transition: the transition is dropped when this bulb is turned on.",
           "start_level": "Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down to the target.",
-          "standby_watts": "Power drawn by the bulb when it is off but powered, for the energy estimate."
+          "standby_watts": "Power drawn by the bulb when it is off but powered, for the energy estimate.",
+          "real_min_kelvin": "Warmest temperature the bulb really reaches, when it differs from what it announces (it answers 2702 K when sent 2200 K, for example). Empty: the announced value.",
+          "real_max_kelvin": "Coolest temperature the bulb really reaches. Empty: the announced value.",
+          "warm_offset": "Temperature offset at 2700 K and below. With a cool offset, the correction goes from one to the other between 2700 K and 5000 K. Empty: the temperature offset above.",
+          "cool_offset": "Temperature offset at 5000 K and above. Empty: the temperature offset above.",
+          "bulb_verify_delay": "Check delay for this bulb, for slow bulbs or weak radio links. Empty: the luminaire's. The luminaire also learns how long each bulb takes to answer and waits longer when needed."
         }
       }
     },
     "error": {
       "not_enough_members": "Pick at least two bulbs, other than this luminaire.",
       "radio_group_invalid": "Pick a light group other than the luminaire and its bulbs.",
-      "radio_group_mismatch": "This group does not hold exactly the bulbs of the luminaire."
+      "radio_group_mismatch": "This group does not hold exactly the bulbs of the luminaire.",
+      "real_range_invalid": "The real minimum must be below the real maximum."
     }
   },
   "entity": {
@@ -272,7 +283,8 @@
     "temperature_range": {
       "options": {
         "intersection": "Intersection (even)",
-        "union": "Union (widest)"
+        "union": "Union (widest)",
+        "union_white": "Union, white only"
       }
     },
     "white_in_color": {

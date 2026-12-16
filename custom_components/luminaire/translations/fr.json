@@ -40,7 +40,7 @@
           "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc.",
           "external_changes": "Que faire quand une ampoule change sans ordre du luminaire (télécommande liée à l'ampoule, son application, un rebond). Remettre la replace dans l'état du luminaire ; suivre fait adopter le changement par tout le luminaire ; ignorer la laisse ainsi.",
           "max_unavailable": "Le luminaire devient indisponible quand plus d'ampoules que ce nombre sont indisponibles. Laissez vide pour le garder utilisable tant qu'une ampoule l'est.",
-          "temperature_range": "Intersection : seulement les températures que toutes les ampoules atteignent, rendu toujours homogène. Union : la plage la plus large ; aux extrémités, les ampoules couleur reçoivent une couleur équivalente et les ampoules blanches restent à leur limite.",
+          "temperature_range": "Intersection : seulement les températures que toutes les ampoules atteignent, rendu toujours homogène. Union : la plage la plus large ; aux extrémités, les ampoules couleur reçoivent une couleur équivalente et les blanches restent à leur limite. Union, blanc seulement : la plage la plus large, mais aucune ampoule ne passe en couleur ; chacune reste à sa propre limite (deux marques donnent rarement la même teinte pour la même couleur).",
           "white_in_color": "Quand le luminaire reçoit une couleur, les ampoules blanches seules reçoivent la température la plus proche, ou sont éteintes.",
           "radio_group": "Facultatif. Un groupe Zigbee (ZHA ou Zigbee2MQTT) qui contient exactement ces ampoules. Quand toutes les ampoules reçoivent le même ordre, il est envoyé une seule fois au groupe et elles changent toutes ensemble ; chaque ampoule est ensuite vérifiée, et celles qui n'ont pas suivi reçoivent l'ordre une par une. Quand les ampoules ont besoin d'ordres différents (répartition par flux, correction de température, niveau de démarrage), elles sont commandées une par une."
         }
@@ -116,7 +116,7 @@
           "estimate_power": "Ajoute des capteurs de puissance (W) et d'énergie (kWh), estimés à partir du niveau et de la puissance de chaque ampoule (Configurer > Réglages d'une ampoule). Désactivez si vous gardez une autre estimation, comme Powercalc.",
           "external_changes": "Que faire quand une ampoule change sans ordre du luminaire (télécommande liée à l'ampoule, son application, un rebond). Remettre la replace dans l'état du luminaire ; suivre fait adopter le changement par tout le luminaire ; ignorer la laisse ainsi.",
           "max_unavailable": "Le luminaire devient indisponible quand plus d'ampoules que ce nombre sont indisponibles. Laissez vide pour le garder utilisable tant qu'une ampoule l'est.",
-          "temperature_range": "Intersection : seulement les températures que toutes les ampoules atteignent, rendu toujours homogène. Union : la plage la plus large ; aux extrémités, les ampoules couleur reçoivent une couleur équivalente et les ampoules blanches restent à leur limite.",
+          "temperature_range": "Intersection : seulement les températures que toutes les ampoules atteignent, rendu toujours homogène. Union : la plage la plus large ; aux extrémités, les ampoules couleur reçoivent une couleur équivalente et les blanches restent à leur limite. Union, blanc seulement : la plage la plus large, mais aucune ampoule ne passe en couleur ; chacune reste à sa propre limite (deux marques donnent rarement la même teinte pour la même couleur).",
           "white_in_color": "Quand le luminaire reçoit une couleur, les ampoules blanches seules reçoivent la température la plus proche, ou sont éteintes.",
           "radio_group": "Facultatif. Un groupe Zigbee (ZHA ou Zigbee2MQTT) qui contient exactement ces ampoules. Quand toutes les ampoules reçoivent le même ordre, il est envoyé une seule fois au groupe et elles changent toutes ensemble ; chaque ampoule est ensuite vérifiée, et celles qui n'ont pas suivi reçoivent l'ordre une par une. Quand les ampoules ont besoin d'ordres différents (répartition par flux, correction de température, niveau de démarrage), elles sont commandées une par une."
         }
@@ -141,7 +141,12 @@
           "kelvin_offset": "Correction de température",
           "no_transition_on": "Allumer sans transition",
           "start_level": "Niveau de démarrage",
-          "standby_watts": "Puissance en veille"
+          "standby_watts": "Puissance en veille",
+          "real_min_kelvin": "Température minimale réelle",
+          "real_max_kelvin": "Température maximale réelle",
+          "warm_offset": "Correction au chaud (2700 K)",
+          "cool_offset": "Correction au froid (5000 K)",
+          "bulb_verify_delay": "Délai de vérification"
         },
         "data_description": {
           "lumens": "Flux à pleine luminosité, indiqué sur la boîte ou l'ampoule (lumens).",
@@ -151,14 +156,20 @@
           "kelvin_offset": "Ajoutée à la température envoyée à cette ampoule, pour accorder visuellement des marques différentes (par exemple -200 K si elle paraît plus froide que les autres).",
           "no_transition_on": "Pour les contrôleurs qui restent noirs quand on les allume avec une transition : la transition est retirée à l'allumage de cette ampoule.",
           "start_level": "Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend vers la cible.",
-          "standby_watts": "Puissance consommée par l'ampoule éteinte mais alimentée, pour l'estimation de consommation."
+          "standby_watts": "Puissance consommée par l'ampoule éteinte mais alimentée, pour l'estimation de consommation.",
+          "real_min_kelvin": "Température la plus chaude que l'ampoule atteint vraiment, quand elle diffère de celle annoncée (elle répond 2702 K quand on lui envoie 2200 K, par exemple). Vide : la valeur annoncée.",
+          "real_max_kelvin": "Température la plus froide que l'ampoule atteint vraiment. Vide : la valeur annoncée.",
+          "warm_offset": "Correction de température à 2700 K et en dessous. Avec une correction au froid, la correction passe de l'une à l'autre entre 2700 K et 5000 K. Vide : la correction de température ci-dessus.",
+          "cool_offset": "Correction de température à 5000 K et au-dessus. Vide : la correction de température ci-dessus.",
+          "bulb_verify_delay": "Délai de vérification propre à cette ampoule, pour les ampoules lentes ou mal reçues. Vide : celui du luminaire. Le luminaire apprend aussi le temps de réponse de chaque ampoule et attend plus longtemps si besoin."
         }
       }
     },
     "error": {
       "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire.",
       "radio_group_invalid": "Choisissez un groupe de lumières autre que le luminaire et ses ampoules.",
-      "radio_group_mismatch": "Ce groupe ne contient pas exactement les ampoules du luminaire."
+      "radio_group_mismatch": "Ce groupe ne contient pas exactement les ampoules du luminaire.",
+      "real_range_invalid": "Le minimum réel doit être inférieur au maximum réel."
     }
   },
   "entity": {
@@ -272,7 +283,8 @@
     "temperature_range": {
       "options": {
         "intersection": "Intersection (homogène)",
-        "union": "Union (la plus large)"
+        "union": "Union (la plus large)",
+        "union_white": "Union, blanc seulement"
       }
     },
     "white_in_color": {

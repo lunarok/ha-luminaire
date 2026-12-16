@@ -22,10 +22,12 @@ lumière fiable, un **luminaire** :
 - Répartition de la luminosité : même niveau, même flux pour des ampoules de
   puissances différentes, mode bas niveau.
 - Réglages par ampoule : flux ou puissance, niveau minimum, courbe de
-  gradation, correction de température, allumage sans transition, niveau de
-  démarrage, puissance en veille.
-- Plage de températures : intersection ou union ; ampoules blanches en mode
-  couleur.
+  gradation, correction de température (en un ou deux points), plage de
+  températures réelle, allumage sans transition, niveau de démarrage,
+  puissance en veille, délai de vérification.
+- Plage de températures : intersection, union, ou union en blanc seulement ;
+  ampoules blanches en mode couleur.
+- Délai de vérification appris du temps de réponse de chaque ampoule.
 - Ampoules modifiées ailleurs : remettre, suivre ou ignorer ; ampoules
   indisponibles.
 - Réparations pour les ampoules qui restent désynchronisées, événements,

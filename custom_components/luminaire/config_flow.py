@@ -19,8 +19,10 @@ import voluptuous as vol
 from .const import (
     CONF_AREA,
     CONF_BULB,
+    CONF_BULB_VERIFY_DELAY,
     CONF_BULBS,
     CONF_CONFIRM,
+    CONF_COOL_OFFSET,
     CONF_DEVICE_NAME,
     CONF_DISTRIBUTION,
     CONF_ESTIMATE_POWER,
@@ -36,12 +38,15 @@ from .const import (
     CONF_MIN_LEVEL,
     CONF_NO_TRANSITION_ON,
     CONF_RADIO_GROUP,
+    CONF_REAL_MAX_KELVIN,
+    CONF_REAL_MIN_KELVIN,
     CONF_RETRIES,
     CONF_STANDBY_WATTS,
     CONF_START_LEVEL,
     CONF_TAKEOVER,
     CONF_TEMPERATURE_RANGE,
     CONF_VERIFY_DELAY,
+    CONF_WARM_OFFSET,
     CONF_WATTS,
     CONF_WHITE_IN_COLOR,
     DEFAULT_DISTRIBUTION,
@@ -73,6 +78,19 @@ from .takeover import (
     entry_title,
     read_group,
 )
+
+
+def _kelvin_selector(low: int, high: int) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=low,
+            max=high,
+            step=50,
+            unit_of_measurement="K",
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
 
 OPTIONS_SCHEMA = vol.Schema(
     {
@@ -216,6 +234,19 @@ BULB_SCHEMA = vol.Schema(
                 mode=selector.NumberSelectorMode.BOX,
             )
         ),
+        vol.Optional(CONF_REAL_MIN_KELVIN): _kelvin_selector(1000, 10000),
+        vol.Optional(CONF_REAL_MAX_KELVIN): _kelvin_selector(1000, 10000),
+        vol.Optional(CONF_WARM_OFFSET): _kelvin_selector(-1500, 1500),
+        vol.Optional(CONF_COOL_OFFSET): _kelvin_selector(-1500, 1500),
+        vol.Optional(CONF_BULB_VERIFY_DELAY): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0.5,
+                max=60,
+                step=0.5,
+                unit_of_measurement="s",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
     }
 )
 STEP_USER_SCHEMA = vol.Schema(
@@ -229,18 +260,18 @@ STEP_USER_SCHEMA = vol.Schema(
 def _prefilled(schema: vol.Schema, saved: dict[str, Any]) -> vol.Schema:
     """Show the saved values in a form, whatever the field.
 
-    Both the default and the suggested value carry the saved value: the
-    frontend does not use the suggested value of every required field with a
-    default, so saving the form unchanged could reset a setting.
+    A required field gets the saved value as its default too: the frontend
+    does not use the suggested value of every required field with a default,
+    so saving the form unchanged could reset a setting. An optional field only
+    gets it as suggested value, so that it can still be emptied.
     """
     fields: dict[Any, Any] = {}
     for key, value in schema.schema.items():
         name = key.schema
         if name in saved and saved[name] is not None:
+            extra = {"default": saved[name]} if isinstance(key, vol.Required) else {}
             marker = type(key)(
-                name,
-                default=saved[name],
-                description={"suggested_value": saved[name]},
+                name, description={"suggested_value": saved[name]}, **extra
             )
             fields[marker] = value
         else:
@@ -528,7 +559,15 @@ class LuminaireOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Set one bulb's light output, minimum level and curve."""
         bulbs = dict(self.config_entry.options.get(CONF_BULBS, {}))
-        if user_input is not None and CONF_MIN_LEVEL in user_input:
+        errors: dict[str, str] = {}
+        if (
+            user_input is not None
+            and user_input.get(CONF_REAL_MIN_KELVIN)
+            and user_input.get(CONF_REAL_MAX_KELVIN)
+            and user_input[CONF_REAL_MIN_KELVIN] >= user_input[CONF_REAL_MAX_KELVIN]
+        ):
+            errors[CONF_REAL_MAX_KELVIN] = "real_range_invalid"
+        if user_input is not None and CONF_MIN_LEVEL in user_input and not errors:
             bulbs[self._bulb] = {
                 key: value if isinstance(value, bool) else float(value)
                 for key, value in user_input.items()
@@ -541,7 +580,10 @@ class LuminaireOptionsFlow(OptionsFlow):
         state = self.hass.states.get(self._bulb)
         return self.async_show_form(
             step_id="bulb_settings",
-            data_schema=_prefilled(BULB_SCHEMA, bulbs.get(self._bulb, {})),
+            data_schema=_prefilled(
+                BULB_SCHEMA, user_input if errors else bulbs.get(self._bulb, {})
+            ),
+            errors=errors,
             description_placeholders={
                 "bulb": state.name if state else self._bulb,
                 "docs_url": _docs_url(self.hass.config.language),

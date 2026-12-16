@@ -157,3 +157,29 @@ def test_white_bulbs_in_colour_mode() -> None:
     assert 2700 <= kelvin < 4000
     assert member_command(orange, WHITE, white_in_color="off").service == "turn_off"
     assert member_command(orange, COLOUR, white_in_color="off").service == "turn_on"
+
+
+def test_two_point_offset() -> None:
+    """The correction goes from the warm to the cool offset between the points."""
+    tuning = BulbTuning(kelvin_offset=-100, warm_offset=-700, cool_offset=-200)
+    assert tuning.offset_at(2200) == -700
+    assert tuning.offset_at(2700) == -700
+    assert tuning.offset_at(3850) == -450
+    assert tuning.offset_at(5000) == -200
+    assert tuning.offset_at(6500) == -200
+    # A missing point falls back to the single offset.
+    assert BulbTuning(kelvin_offset=-100, warm_offset=-700).offset_at(6000) == -100
+    assert BulbTuning(kelvin_offset=-300).offset_at(4000) == -300
+
+
+def test_keep_white() -> None:
+    """With keep_white, a colour bulb is clamped instead of switched to xy."""
+    colour_warm_limit = MemberCapabilities(
+        dimmable=True, color_temp=True, color=True, min_kelvin=2700, max_kelvin=6500
+    )
+    target = Target(is_on=True, color_mode=ColorMode.COLOR_TEMP, color_temp_kelvin=2200)
+    command = member_command(target, colour_warm_limit, 0.5)
+    assert "xy_color" in command.data
+    command = member_command(target, colour_warm_limit, 0.5, keep_white=True)
+    assert "xy_color" not in command.data
+    assert command.data["color_temp_kelvin"] == 2700

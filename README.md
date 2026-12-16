@@ -21,9 +21,11 @@ a **luminaire**:
 - Brightness split: same level, same flux for bulbs of different power, low
   level mode.
 - Per-bulb settings: light output or power, minimum level, dimming curve,
-  temperature offset, turn on without transition, start level, standby power.
-- Colour temperature range: intersection or union; white-only bulbs in colour
-  mode.
+  temperature offset (one or two points), real temperature range, turn on
+  without transition, start level, standby power, check delay.
+- Colour temperature range: intersection, union, or union in white only;
+  white-only bulbs in colour mode.
+- Check delay learned from each bulb's answer time.
 - Bulbs changed from elsewhere: restore, follow or ignore; unavailable bulbs.
 - Repairs for bulbs that stay out of sync, events, diagnostics.
 - Power and energy estimates.
