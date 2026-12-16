@@ -141,6 +141,28 @@ command again, up to the number of retries.
   *Settings > Repairs*. When it follows again, a
   `luminaire_member_resynced` event is fired and the repair goes away.
 
+## Radio group: fast send
+
+Sending a command bulb by bulb makes a "popcorn" effect on large luminaires. If
+your Zigbee network has a group holding exactly the luminaire's bulbs (a ZHA
+group or a Zigbee2MQTT group, shown as a light), pick it in *Radio group*:
+
+- when every bulb gets the same command (same level, same colour, no start
+  level), it is sent **once** to the group and all bulbs change together;
+- each bulb is then **checked** as usual, and those that missed the group
+  command are sent it one by one;
+- when the bulbs need different commands (split by flux, temperature
+  correction, white bulbs in colour mode, start level), they are sent one by one.
+
+The group must hold the same bulbs as the luminaire. When the group lists its
+lights (`entity_id` attribute), this is checked. Diagnostics show how the last
+command was sent (`last_send`: `group` or `unicast`).
+
+Some bulbs do not report their state after a group command. The check then
+finds them off target and sends them the command again on their own: it works,
+but no faster than without a group. Configure reporting on those bulbs if you
+can.
+
 ## Power and energy
 
 With *Estimate power and energy* (on by default), the luminaire gets a power
@@ -178,6 +200,31 @@ another luminaire still hides them. Bulbs you hid yourself are left alone.
 action: luminaire.resync
 target:
   entity_id: light.kitchen_pendant
+```
+
+`luminaire.set_member_level`: set one bulb to its own level (0 turns it off),
+until the next command of the luminaire. The bulb is still checked and is not
+"restored" meanwhile. Works while the luminaire is off, for example to keep a
+single bulb on as a night light.
+
+```yaml
+action: luminaire.set_member_level
+target:
+  entity_id: light.kitchen_pendant
+data:
+  member: light.kitchen_pendant_left
+  brightness_pct: 20
+```
+
+`luminaire.identify`: blink one bulb three times, then give it its state back,
+to find which bulb is which.
+
+```yaml
+action: luminaire.identify
+target:
+  entity_id: light.kitchen_pendant
+data:
+  member: light.kitchen_pendant_left
 ```
 
 ## Events

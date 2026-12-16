@@ -25,7 +25,8 @@
           "external_changes": "Ampoule modifiée ailleurs",
           "max_unavailable": "Ampoules indisponibles tolérées",
           "temperature_range": "Plage de températures",
-          "white_in_color": "Ampoules blanches en mode couleur"
+          "white_in_color": "Ampoules blanches en mode couleur",
+          "radio_group": "Groupe radio"
         },
         "data_description": {
           "name": "Nom de la lumière affichée par Home Assistant, par exemple « Suspension cuisine ».",
@@ -40,7 +41,8 @@
           "external_changes": "Que faire quand une ampoule change sans ordre du luminaire (télécommande liée à l'ampoule, son application, un rebond). Remettre la replace dans l'état du luminaire ; suivre fait adopter le changement par tout le luminaire ; ignorer la laisse ainsi.",
           "max_unavailable": "Le luminaire devient indisponible quand plus d'ampoules que ce nombre sont indisponibles. Laissez vide pour le garder utilisable tant qu'une ampoule l'est.",
           "temperature_range": "Intersection : seulement les températures que toutes les ampoules atteignent, rendu toujours homogène. Union : la plage la plus large ; aux extrémités, les ampoules couleur reçoivent une couleur équivalente et les ampoules blanches restent à leur limite.",
-          "white_in_color": "Quand le luminaire reçoit une couleur, les ampoules blanches seules reçoivent la température la plus proche, ou sont éteintes."
+          "white_in_color": "Quand le luminaire reçoit une couleur, les ampoules blanches seules reçoivent la température la plus proche, ou sont éteintes.",
+          "radio_group": "Facultatif. Un groupe Zigbee (ZHA ou Zigbee2MQTT) qui contient exactement ces ampoules. Quand toutes les ampoules reçoivent le même ordre, il est envoyé une seule fois au groupe et elles changent toutes ensemble ; chaque ampoule est ensuite vérifiée, et celles qui n'ont pas suivi reçoivent l'ordre une par une. Quand les ampoules ont besoin d'ordres différents (répartition par flux, correction de température, niveau de démarrage), elles sont commandées une par une."
         }
       },
       "takeover": {
@@ -72,7 +74,9 @@
       "confirm_required": "Cochez la case pour confirmer, ou fermez cette fenêtre pour annuler.",
       "group_taken": "Ce groupe a déjà été repris par le luminaire {luminaire}.",
       "group_in_progress": "Ce groupe est déjà en cours de reprise dans une autre fenêtre : terminez-la ou fermez-la d'abord.",
-      "group_gone": "Ce groupe n'existe plus : il a peut-être été repris dans une autre fenêtre. Choisissez-en un autre."
+      "group_gone": "Ce groupe n'existe plus : il a peut-être été repris dans une autre fenêtre. Choisissez-en un autre.",
+      "radio_group_invalid": "Choisissez un groupe de lumières autre que le luminaire et ses ampoules.",
+      "radio_group_mismatch": "Ce groupe ne contient pas exactement les ampoules du luminaire."
     }
   },
   "options": {
@@ -99,7 +103,8 @@
           "external_changes": "Ampoule modifiée ailleurs",
           "max_unavailable": "Ampoules indisponibles tolérées",
           "temperature_range": "Plage de températures",
-          "white_in_color": "Ampoules blanches en mode couleur"
+          "white_in_color": "Ampoules blanches en mode couleur",
+          "radio_group": "Groupe radio"
         },
         "data_description": {
           "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux. L'ordre compte en mode bas niveau : les premières ampoules restent allumées le plus longtemps.",
@@ -112,7 +117,8 @@
           "external_changes": "Que faire quand une ampoule change sans ordre du luminaire (télécommande liée à l'ampoule, son application, un rebond). Remettre la replace dans l'état du luminaire ; suivre fait adopter le changement par tout le luminaire ; ignorer la laisse ainsi.",
           "max_unavailable": "Le luminaire devient indisponible quand plus d'ampoules que ce nombre sont indisponibles. Laissez vide pour le garder utilisable tant qu'une ampoule l'est.",
           "temperature_range": "Intersection : seulement les températures que toutes les ampoules atteignent, rendu toujours homogène. Union : la plage la plus large ; aux extrémités, les ampoules couleur reçoivent une couleur équivalente et les ampoules blanches restent à leur limite.",
-          "white_in_color": "Quand le luminaire reçoit une couleur, les ampoules blanches seules reçoivent la température la plus proche, ou sont éteintes."
+          "white_in_color": "Quand le luminaire reçoit une couleur, les ampoules blanches seules reçoivent la température la plus proche, ou sont éteintes.",
+          "radio_group": "Facultatif. Un groupe Zigbee (ZHA ou Zigbee2MQTT) qui contient exactement ces ampoules. Quand toutes les ampoules reçoivent le même ordre, il est envoyé une seule fois au groupe et elles changent toutes ensemble ; chaque ampoule est ensuite vérifiée, et celles qui n'ont pas suivi reçoivent l'ordre une par une. Quand les ampoules ont besoin d'ordres différents (répartition par flux, correction de température, niveau de démarrage), elles sont commandées une par une."
         }
       },
       "bulb": {
@@ -150,7 +156,9 @@
       }
     },
     "error": {
-      "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire."
+      "not_enough_members": "Choisissez au moins deux ampoules, autres que ce luminaire.",
+      "radio_group_invalid": "Choisissez un groupe de lumières autre que le luminaire et ses ampoules.",
+      "radio_group_mismatch": "Ce groupe ne contient pas exactement les ampoules du luminaire."
     }
   },
   "entity": {
@@ -216,6 +224,34 @@
     "resync": {
       "name": "Resynchroniser",
       "description": "Renvoie l'état du luminaire à toutes ses ampoules."
+    },
+    "set_member_level": {
+      "name": "Régler une ampoule",
+      "description": "Règle une ampoule du luminaire à son propre niveau, jusqu'au prochain ordre du luminaire. L'ampoule reste vérifiée.",
+      "fields": {
+        "member": {
+          "name": "Ampoule",
+          "description": "Une ampoule du luminaire."
+        },
+        "brightness_pct": {
+          "name": "Luminosité",
+          "description": "Niveau de l'ampoule ; 0 l'éteint."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "Durée du changement."
+        }
+      }
+    },
+    "identify": {
+      "name": "Identifier une ampoule",
+      "description": "Fait clignoter trois fois une ampoule du luminaire, puis lui rend son état.",
+      "fields": {
+        "member": {
+          "name": "Ampoule",
+          "description": "Une ampoule du luminaire."
+        }
+      }
     }
   },
   "selector": {
@@ -254,6 +290,11 @@
     "shared_bulbs": {
       "title": "Des ampoules de {luminaire} appartiennent aussi à un autre luminaire",
       "description": "Les ampoules {bulbs} de **{luminaire}** font aussi partie de : {others}. Chaque luminaire leur envoie ses propres commandes et, avec « remettre », chacun les remet dans son propre état. Retirez-les de tous les luminaires sauf un, sauf si c'est voulu. Cet avertissement disparaît de lui-même."
+    }
+  },
+  "exceptions": {
+    "not_a_member": {
+      "message": "{member} n'est pas une ampoule de {luminaire}."
     }
   }
 }

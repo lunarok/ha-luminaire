@@ -27,6 +27,7 @@ from .const import (
     CONF_LOW_LEVEL,
     CONF_MAX_UNAVAILABLE,
     CONF_MEMBERS,
+    CONF_RADIO_GROUP,
     CONF_RETRIES,
     CONF_TAKEOVER,
     CONF_TEMPERATURE_RANGE,
@@ -94,6 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
         union=options.get(CONF_TEMPERATURE_RANGE, DEFAULT_TEMPERATURE_RANGE)
         == RANGE_UNION,
         white_in_color=options.get(CONF_WHITE_IN_COLOR, DEFAULT_WHITE_IN_COLOR),
+        radio_group=options.get(CONF_RADIO_GROUP) or None,
     )
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())

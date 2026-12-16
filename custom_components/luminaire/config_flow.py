@@ -11,8 +11,8 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_NAME
-from homeassistant.core import callback
+from homeassistant.const import ATTR_ENTITY_ID, CONF_NAME
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er, selector
 import voluptuous as vol
 
@@ -35,6 +35,7 @@ from .const import (
     CONF_MEMBERS,
     CONF_MIN_LEVEL,
     CONF_NO_TRANSITION_ON,
+    CONF_RADIO_GROUP,
     CONF_RETRIES,
     CONF_STANDBY_WATTS,
     CONF_START_LEVEL,
@@ -144,6 +145,9 @@ OPTIONS_SCHEMA = vol.Schema(
                 min=0, max=20, step=1, mode=selector.NumberSelectorMode.BOX
             )
         ),
+        vol.Optional(CONF_RADIO_GROUP): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=LIGHT_DOMAIN)
+        ),
     }
 )
 BULB_SCHEMA = vol.Schema(
@@ -229,7 +233,7 @@ def _docs_url(language: str) -> str:
 
 
 def _validate_options(
-    user_input: dict[str, Any], own_entity_ids: set[str]
+    hass: HomeAssistant, user_input: dict[str, Any], own_entity_ids: set[str]
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Clean the options and return them with the form errors."""
     members = [
@@ -252,6 +256,15 @@ def _validate_options(
     }
     if user_input.get(CONF_MAX_UNAVAILABLE) is not None:
         options[CONF_MAX_UNAVAILABLE] = int(user_input[CONF_MAX_UNAVAILABLE])
+    if radio_group := user_input.get(CONF_RADIO_GROUP):
+        state = hass.states.get(radio_group)
+        listed = state.attributes.get(ATTR_ENTITY_ID) if state else None
+        if radio_group in own_entity_ids or radio_group in members:
+            errors[CONF_RADIO_GROUP] = "radio_group_invalid"
+        elif isinstance(listed, list) and set(listed) != set(members):
+            # Groups that list their lights must hold exactly these bulbs.
+            errors[CONF_RADIO_GROUP] = "radio_group_mismatch"
+        options[CONF_RADIO_GROUP] = radio_group
     return options, errors
 
 
@@ -282,7 +295,7 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             name = user_input[CONF_NAME].strip()
-            options, errors = _validate_options(user_input, set())
+            options, errors = _validate_options(self.hass, user_input, set())
             if not name:
                 errors[CONF_NAME] = "name_required"
             if not errors:
@@ -442,7 +455,7 @@ class LuminaireOptionsFlow(OptionsFlow):
                     er.async_get(self.hass), self.config_entry.entry_id
                 )
             }
-            options, errors = _validate_options(user_input, own)
+            options, errors = _validate_options(self.hass, user_input, own)
             if not errors:
                 bulbs = {
                     member: settings

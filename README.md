@@ -25,10 +25,10 @@ mode,
 hidden member bulbs, taking over an existing light group with a preview,
 repairs for bulbs that stay out of sync, power and energy estimates,
 bulbs changed from elsewhere (restore, follow or ignore), available bulbs,
-diagnostics.
+diagnostics, same-named luminaires in different areas, fast send through a
+radio group then per-bulb checks, `set_member_level` and `identify` actions.
 
-Next: fast send through a radio group then per-bulb
-checks; `set_member_level` and `identify` actions.
+Next: field testing toward 1.0; settings suggested from the bulb model.
 
 ## Installation
 

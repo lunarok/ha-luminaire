@@ -154,6 +154,32 @@ de nouveau l'ordre, autant de fois que le nombre de relances.
   *Paramètres > Réparations*. Quand elle suit de nouveau, un
   événement `luminaire_member_resynced` est émis et la réparation disparaît.
 
+## Groupe radio : envoi rapide
+
+Commander les ampoules une par une donne un effet « pop-corn » sur les grands
+luminaires. Si votre réseau Zigbee a un groupe qui contient exactement les
+ampoules du luminaire (groupe ZHA ou groupe Zigbee2MQTT, vu comme une lumière),
+choisissez-le dans *Groupe radio* :
+
+- quand toutes les ampoules reçoivent le même ordre (même niveau, même couleur,
+  pas de niveau de démarrage), il est envoyé **une seule fois** au groupe et
+  toutes changent ensemble ;
+- chaque ampoule est ensuite **vérifiée** comme d'habitude, et celles qui ont
+  manqué l'ordre du groupe le reçoivent une par une ;
+- quand les ampoules ont besoin d'ordres différents (répartition par flux,
+  correction de température, ampoules blanches en mode couleur, niveau de
+  démarrage), elles sont commandées une par une.
+
+Le groupe doit contenir les mêmes ampoules que le luminaire. Quand le groupe
+liste ses lumières (attribut `entity_id`), c'est vérifié. Les diagnostics
+indiquent comment le dernier ordre a été envoyé (`last_send` : `group` ou
+`unicast`).
+
+Certaines ampoules ne remontent pas leur état après un ordre de groupe. La
+vérification les trouve alors en écart et leur renvoie l'ordre une par une :
+ça marche, mais pas plus vite que sans groupe. Configurez le reporting de ces
+ampoules si vous le pouvez.
+
 ## Puissance et énergie
 
 Avec *Estimer la puissance et l'énergie* (actif par défaut), le luminaire a un
@@ -194,6 +220,31 @@ sont pas touchées.
 action: luminaire.resync
 target:
   entity_id: light.suspension_cuisine
+```
+
+`luminaire.set_member_level` : régler une ampoule à son propre niveau (0
+l'éteint), jusqu'au prochain ordre du luminaire. L'ampoule reste vérifiée et
+n'est pas « remise » entre-temps. Fonctionne aussi luminaire éteint, par exemple
+pour garder une seule ampoule en veilleuse.
+
+```yaml
+action: luminaire.set_member_level
+target:
+  entity_id: light.suspension_cuisine
+data:
+  member: light.suspension_cuisine_gauche
+  brightness_pct: 20
+```
+
+`luminaire.identify` : faire clignoter trois fois une ampoule, puis lui rendre
+son état, pour savoir quelle ampoule est laquelle.
+
+```yaml
+action: luminaire.identify
+target:
+  entity_id: light.suspension_cuisine
+data:
+  member: light.suspension_cuisine_gauche
 ```
 
 ## Événements

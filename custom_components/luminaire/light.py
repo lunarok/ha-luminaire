@@ -15,14 +15,24 @@ from homeassistant.components.light import (
 )
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_platform
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+import voluptuous as vol
 
 from . import LuminaireConfigEntry
-from .const import SERVICE_RESYNC
+from .const import (
+    ATTR_MEMBER,
+    DOMAIN,
+    SERVICE_IDENTIFY,
+    SERVICE_RESYNC,
+    SERVICE_SET_MEMBER_LEVEL,
+)
 from .entity import LuminaireEntity
 from .model import Target
+
+ATTR_BRIGHTNESS_PCT = "brightness_pct"
 
 PARALLEL_UPDATES = 0
 
@@ -36,6 +46,22 @@ async def async_setup_entry(
     async_add_entities([LuminaireLight(entry.runtime_data)])
     platform = entity_platform.async_get_current_platform()
     platform.async_register_entity_service(SERVICE_RESYNC, None, "async_resync")
+    platform.async_register_entity_service(
+        SERVICE_SET_MEMBER_LEVEL,
+        {
+            vol.Required(ATTR_MEMBER): cv.entity_id,
+            vol.Required(ATTR_BRIGHTNESS_PCT): vol.All(
+                vol.Coerce(float), vol.Range(min=0, max=100)
+            ),
+            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+        },
+        "async_set_member_level",
+    )
+    platform.async_register_entity_service(
+        SERVICE_IDENTIFY,
+        {vol.Required(ATTR_MEMBER): cv.entity_id},
+        "async_identify",
+    )
 
 
 class LuminaireLight(LuminaireEntity, LightEntity, RestoreEntity):
@@ -124,7 +150,10 @@ class LuminaireLight(LuminaireEntity, LightEntity, RestoreEntity):
         return {
             "members": self.controller.members,
             "member_levels": {
-                member: 0 if level is None or not self.is_on else round(level * 100)
+                member: 0
+                if level is None
+                or not (self.is_on or member in self.controller.overrides)
+                else round(level * 100)
                 for member, level in self.controller.levels.items()
             },
             "distribution": self.controller.effective_distribution,
@@ -180,3 +209,29 @@ class LuminaireLight(LuminaireEntity, LightEntity, RestoreEntity):
     async def async_resync(self) -> None:
         """Send the luminaire's state to every bulb again."""
         await self.controller.async_resync()
+
+    def _check_member(self, member: str) -> None:
+        if member not in self.controller.members:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_a_member",
+                translation_placeholders={
+                    "member": member,
+                    "luminaire": self.entity_id,
+                },
+            )
+
+    async def async_set_member_level(
+        self, member: str, brightness_pct: float, transition: float | None = None
+    ) -> None:
+        """Set one bulb apart until the next command of the luminaire."""
+        self._check_member(member)
+        await self.controller.async_set_member_level(
+            member, brightness_pct / 100, transition
+        )
+        self.async_write_ha_state()
+
+    async def async_identify(self, member: str) -> None:
+        """Blink one bulb so that it can be found."""
+        self._check_member(member)
+        await self.controller.async_identify(member)

@@ -123,6 +123,36 @@ async def test_same_name_in_two_areas(hass: HomeAssistant) -> None:
     assert placed == {"Kitchen", "Bathroom"}
 
 
+async def test_radio_group_checked(hass: HomeAssistant) -> None:
+    """The radio group must be another light that holds exactly the bulbs."""
+    hass.states.async_set(
+        "light.pendant_group", "off", {"entity_id": [MEMBERS[0], "light.other"]}
+    )
+    for group, error in (
+        (MEMBERS[0], "radio_group_invalid"),
+        ("light.pendant_group", "radio_group_mismatch"),
+    ):
+        flow_id = await _start(hass)
+        result = await hass.config_entries.flow.async_configure(
+            flow_id,
+            {CONF_NAME: "Spots", CONF_MEMBERS: MEMBERS, "radio_group": group},
+        )
+        assert result["errors"] == {"radio_group": error}
+
+    hass.states.async_set("light.pendant_group", "off", {"entity_id": MEMBERS})
+    flow_id = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        flow_id,
+        {
+            CONF_NAME: "Spots",
+            CONF_MEMBERS: MEMBERS,
+            "radio_group": "light.pendant_group",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"]["radio_group"] == "light.pendant_group"
+
+
 async def test_older_entry_unchanged(hass: HomeAssistant) -> None:
     """An entry made before 0.2.1 keeps its title as its device name."""
     entry = MockConfigEntry(
