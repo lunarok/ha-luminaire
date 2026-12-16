@@ -8,6 +8,25 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.2.0 - 2026-12-16
+
+### English
+
+#### New
+
+- Colour temperature range: intersection (always even, default) or union (widest; colour bulbs reach the ends with a matching colour).
+- White-only bulbs in colour mode get the closest temperature, or can be turned off.
+- Version 0.2: per-bulb turn-on settings and temperature offset, power and energy estimates, bulbs changed from elsewhere, available bulbs, temperature range union.
+
+### Français
+
+#### Nouveautés
+
+- Plage de températures : intersection (rendu toujours homogène, défaut) ou union (la plus large ; les ampoules couleur atteignent les extrémités avec une couleur équivalente).
+- En mode couleur, les ampoules blanches seules reçoivent la température la plus proche, ou peuvent être éteintes.
+- Version 0.2 : réglages d'allumage et correction de température par ampoule, puissance et énergie estimées, ampoules modifiées ailleurs, ampoules disponibles, union des plages de température.
+
+
 ## 0.1.3 - 2026-12-16
 
 ### English
