@@ -8,6 +8,25 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.1.1 - 2026-12-16
+
+### English
+
+#### New
+
+- Per-bulb temperature offset, to match bulbs of different brands visually.
+- Per-bulb "turn on without transition", for controllers that stay dark when turned on with a transition.
+- Per-bulb start level: a bulb turned on towards a low level first starts at this level, then goes down.
+
+### Français
+
+#### Nouveautés
+
+- Correction de température par ampoule, pour accorder visuellement des marques différentes.
+- « Allumer sans transition » par ampoule, pour les contrôleurs qui restent noirs quand on les allume avec une transition.
+- Niveau de démarrage par ampoule : une ampoule allumée vers un niveau bas démarre d'abord à ce niveau, puis descend.
+
+
 ## 0.1.0 - 2026-12-16
 
 ### English
