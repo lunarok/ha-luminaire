@@ -1,0 +1,55 @@
+name: Release assets
+
+# Reusable: attaches luminaire.zip to an existing release, checks that the tag
+# matches manifest.json and records the notes in CHANGELOG.md.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Tag matches manifest version
+        run: |
+          version=$(jq -r .version custom_components/luminaire/manifest.json)
+          if [ "v${version}" != "$TAG" ]; then
+            echo "Tag $TAG does not match manifest.json version $version" >&2
+            exit 1
+          fi
+      - name: Build and attach luminaire.zip
+        run: |
+          cd custom_components/luminaire
+          zip -r ../../luminaire.zip . -x '*/__pycache__/*' '__pycache__/*'
+          cd ../..
+          gh release upload "$TAG" luminaire.zip --clobber
+      - name: Update CHANGELOG.md on main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release view "$TAG" --json body --jq .body > notes.md
+          date=$(gh release view "$TAG" --json publishedAt --jq '.publishedAt[:10]')
+          python3 scripts/update_changelog.py "${TAG#v}" "$date" < notes.md
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update CHANGELOG for $TAG"
+          git push origin main

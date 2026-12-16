@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Create a luminaire",
+        "description": "A luminaire is one light that drives several bulbs and checks that each of them followed the command. [Documentation](https://github.com/lunarok/ha-luminaire/blob/main/docs/en/README.md)",
+        "data": {
+          "name": "Name",
+          "members": "Bulbs"
+        },
+        "data_description": {
+          "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
+          "members": "The lights that make up this luminaire. Pick at least two."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Enter a name.",
+      "not_enough_members": "Pick at least two bulbs."
+    },
+    "abort": {
+      "already_configured": "A luminaire with this name already exists."
+    }
+  }
+}

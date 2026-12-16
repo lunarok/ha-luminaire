@@ -1,0 +1,43 @@
+name: Release on merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    if: github.event.pull_request.merged && !contains(github.event.pull_request.labels.*.name, 'no-release')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - id: release
+        name: Create tag and release
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          version=$(jq -r .version custom_components/luminaire/manifest.json)
+          tag="v${version}"
+          printf '%s\n' "$BODY" | python3 scripts/release_notes.py extract > notes.md
+          prerelease=""
+          case "$version" in 0.0.*) prerelease="--prerelease" ;; esac
+          gh release create "$tag" --target "$SHA" --title "$tag" --notes-file notes.md $prerelease
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  assets:
+    needs: tag
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: write

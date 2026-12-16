@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Créer un luminaire",
+        "description": "Un luminaire est une seule lumière qui pilote plusieurs ampoules et vérifie que chacune a suivi l'ordre. [Documentation](https://github.com/lunarok/ha-luminaire/blob/main/docs/fr/README.md)",
+        "data": {
+          "name": "Nom",
+          "members": "Ampoules"
+        },
+        "data_description": {
+          "name": "Nom de la lumière affichée par Home Assistant, par exemple « Suspension cuisine ».",
+          "members": "Les lumières qui composent ce luminaire. Choisissez-en au moins deux."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Saisissez un nom.",
+      "not_enough_members": "Choisissez au moins deux ampoules."
+    },
+    "abort": {
+      "already_configured": "Un luminaire porte déjà ce nom."
+    }
+  }
+}

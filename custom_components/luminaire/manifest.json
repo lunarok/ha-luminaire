@@ -1,0 +1,13 @@
+{
+  "domain": "luminaire",
+  "name": "Luminaire",
+  "codeowners": ["@lunarok"],
+  "config_flow": true,
+  "dependencies": ["light"],
+  "documentation": "https://github.com/lunarok/ha-luminaire",
+  "integration_type": "helper",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/lunarok/ha-luminaire/issues",
+  "requirements": [],
+  "version": "0.0.1"
+}
