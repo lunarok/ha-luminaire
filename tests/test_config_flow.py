@@ -60,6 +60,8 @@ async def test_create_luminaire(hass: HomeAssistant) -> None:
         CONF_LOW_LEVEL: True,
         "estimate_power": True,
         "external_changes": "restore",
+        "temperature_range": "intersection",
+        "white_in_color": "temperature",
     }
 
 
@@ -114,6 +116,8 @@ SETTINGS = {
     CONF_LOW_LEVEL: False,
     "estimate_power": False,
     "external_changes": "follow",
+    "temperature_range": "union",
+    "white_in_color": "off",
     "max_unavailable": 1,
 }
 

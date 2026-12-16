@@ -23,6 +23,8 @@ CONF_STANDBY_WATTS: Final = "standby_watts"
 CONF_ESTIMATE_POWER: Final = "estimate_power"
 CONF_EXTERNAL_CHANGES: Final = "external_changes"
 CONF_MAX_UNAVAILABLE: Final = "max_unavailable"
+CONF_TEMPERATURE_RANGE: Final = "temperature_range"
+CONF_WHITE_IN_COLOR: Final = "white_in_color"
 CONF_GROUP: Final = "group"
 CONF_CONFIRM: Final = "confirm"
 CONF_TAKEOVER: Final = "takeover"
@@ -41,6 +43,14 @@ EXTERNAL_FOLLOW: Final = "follow"
 EXTERNAL_IGNORE: Final = "ignore"
 EXTERNAL_CHANGES: Final = (EXTERNAL_RESTORE, EXTERNAL_FOLLOW, EXTERNAL_IGNORE)
 DEFAULT_EXTERNAL_CHANGES: Final = EXTERNAL_RESTORE
+RANGE_INTERSECTION: Final = "intersection"
+RANGE_UNION: Final = "union"
+TEMPERATURE_RANGES: Final = (RANGE_INTERSECTION, RANGE_UNION)
+DEFAULT_TEMPERATURE_RANGE: Final = RANGE_INTERSECTION
+WHITE_IN_COLOR_TEMPERATURE: Final = "temperature"
+WHITE_IN_COLOR_OFF: Final = "off"
+WHITE_IN_COLOR: Final = (WHITE_IN_COLOR_TEMPERATURE, WHITE_IN_COLOR_OFF)
+DEFAULT_WHITE_IN_COLOR: Final = WHITE_IN_COLOR_TEMPERATURE
 # Pause between the start level and the target level, so bulbs see two commands.
 START_LEVEL_DELAY: Final = 0.5
 # Light output of a LED bulb per watt, used when only the power is known.

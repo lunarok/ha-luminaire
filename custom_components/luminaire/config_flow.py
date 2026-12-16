@@ -37,8 +37,10 @@ from .const import (
     CONF_STANDBY_WATTS,
     CONF_START_LEVEL,
     CONF_TAKEOVER,
+    CONF_TEMPERATURE_RANGE,
     CONF_VERIFY_DELAY,
     CONF_WATTS,
+    CONF_WHITE_IN_COLOR,
     DEFAULT_DISTRIBUTION,
     DEFAULT_ESTIMATE_POWER,
     DEFAULT_EXTERNAL_CHANGES,
@@ -48,12 +50,16 @@ from .const import (
     DEFAULT_MIN_LEVEL,
     DEFAULT_RETRIES,
     DEFAULT_STANDBY_WATTS,
+    DEFAULT_TEMPERATURE_RANGE,
     DEFAULT_VERIFY_DELAY,
+    DEFAULT_WHITE_IN_COLOR,
     DOCS_LANGUAGES,
     DOCS_URL,
     DOMAIN,
     EXTERNAL_CHANGES,
     MIN_MEMBERS,
+    TEMPERATURE_RANGES,
+    WHITE_IN_COLOR,
 )
 from .distribution import Distribution
 from .takeover import GROUP_DOMAIN, GroupSnapshot, TakeoverError, describe, read_group
@@ -103,6 +109,24 @@ OPTIONS_SCHEMA = vol.Schema(
             selector.SelectSelectorConfig(
                 options=list(EXTERNAL_CHANGES),
                 translation_key=CONF_EXTERNAL_CHANGES,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Required(
+            CONF_TEMPERATURE_RANGE, default=DEFAULT_TEMPERATURE_RANGE
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(TEMPERATURE_RANGES),
+                translation_key=CONF_TEMPERATURE_RANGE,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Required(
+            CONF_WHITE_IN_COLOR, default=DEFAULT_WHITE_IN_COLOR
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(WHITE_IN_COLOR),
+                translation_key=CONF_WHITE_IN_COLOR,
                 mode=selector.SelectSelectorMode.DROPDOWN,
             )
         ),
@@ -211,6 +235,8 @@ def _validate_options(
         CONF_LOW_LEVEL: user_input[CONF_LOW_LEVEL],
         CONF_ESTIMATE_POWER: user_input[CONF_ESTIMATE_POWER],
         CONF_EXTERNAL_CHANGES: user_input[CONF_EXTERNAL_CHANGES],
+        CONF_TEMPERATURE_RANGE: user_input[CONF_TEMPERATURE_RANGE],
+        CONF_WHITE_IN_COLOR: user_input[CONF_WHITE_IN_COLOR],
     }
     if user_input.get(CONF_MAX_UNAVAILABLE) is not None:
         options[CONF_MAX_UNAVAILABLE] = int(user_input[CONF_MAX_UNAVAILABLE])
@@ -318,6 +344,8 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_LOW_LEVEL: DEFAULT_LOW_LEVEL,
                         CONF_ESTIMATE_POWER: DEFAULT_ESTIMATE_POWER,
                         CONF_EXTERNAL_CHANGES: DEFAULT_EXTERNAL_CHANGES,
+                        CONF_TEMPERATURE_RANGE: DEFAULT_TEMPERATURE_RANGE,
+                        CONF_WHITE_IN_COLOR: DEFAULT_WHITE_IN_COLOR,
                     },
                 )
 

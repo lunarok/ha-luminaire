@@ -10,7 +10,7 @@ a **luminaire**:
 - it sends the command to every bulb and **checks that each of them followed**,
   retrying the ones that did not.
 
-> **Status: 0.1.** The luminaire light works: one command
+> **Status: 0.2.** The luminaire light works: one command
 > per bulb, checks and retries, brightness split by light output for bulbs of
 > different power, low level mode, hidden bulbs, taking over an
 > existing group. Test it on a non-critical group first.
@@ -20,14 +20,14 @@ a **luminaire**:
 Done: luminaire light, one command per bulb sent in parallel, checks and
 retries, brightness split (same level, same flux, low level), per-bulb light
 output, minimum level, curve, temperature offset, no transition when turning on
-and start level, intersection of the colour temperature ranges,
+and start level, intersection or union of the colour temperature ranges, white bulbs in colour
+mode,
 hidden member bulbs, taking over an existing light group with a preview,
 repairs for bulbs that stay out of sync, power and energy estimates,
 bulbs changed from elsewhere (restore, follow or ignore), available bulbs,
 diagnostics.
 
-Next: union of the colour temperature ranges with colour bulbs reaching the
-ends; fast send through a radio group then per-bulb
+Next: fast send through a radio group then per-bulb
 checks; `set_member_level` and `identify` actions.
 
 ## Installation
