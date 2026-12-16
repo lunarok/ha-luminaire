@@ -22,6 +22,7 @@ from homeassistant.helpers import (
 )
 
 from .const import DOMAIN
+from .entity import device_name
 
 GROUP_DOMAIN = "group"
 
@@ -38,6 +39,7 @@ class GroupSnapshot:
     group_entry_id: str
     name: str
     members: list[str]
+    registry_id: str = ""
     icon: str | None = None
     area_id: str | None = None
     aliases: list[str] = field(default_factory=list)
@@ -76,6 +78,7 @@ def read_group(hass: HomeAssistant, entity_id: str) -> GroupSnapshot:
     return GroupSnapshot(
         entity_id=entity_id,
         group_entry_id=group_entry.entry_id,
+        registry_id=entity.id,
         name=name,
         members=members,
         icon=entity.icon,
@@ -91,13 +94,22 @@ def read_group(hass: HomeAssistant, entity_id: str) -> GroupSnapshot:
 
 
 @callback
+def area_name(hass: HomeAssistant, area_id: str | None) -> str | None:
+    """Return the name of an area, if it exists."""
+    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
+    return area.name if area else None
+
+
+@callback
+def entry_title(hass: HomeAssistant, name: str, area_id: str | None) -> str:
+    """Return a config entry title that tells same-named luminaires apart."""
+    area = area_name(hass, area_id)
+    return f"{name} ({area})" if area else name
+
+
+@callback
 def describe(hass: HomeAssistant, snapshot: GroupSnapshot) -> dict[str, str]:
     """Return the preview placeholders shown before anything changes."""
-    area = (
-        ar.async_get(hass).async_get_area(snapshot.area_id)
-        if snapshot.area_id
-        else None
-    )
     members = []
     for member in snapshot.members:
         state = hass.states.get(member)
@@ -105,7 +117,7 @@ def describe(hass: HomeAssistant, snapshot: GroupSnapshot) -> dict[str, str]:
     return {
         "entity_id": snapshot.entity_id,
         "name": snapshot.name,
-        "area": area.name if area else "-",
+        "area": area_name(hass, snapshot.area_id) or "-",
         "icon": snapshot.icon or "-",
         "aliases": ", ".join(snapshot.aliases) or "-",
         "members": ", ".join(members) or "-",
@@ -145,6 +157,6 @@ def apply(hass: HomeAssistant, entry: ConfigEntry, data: dict[str, Any]) -> None
         device = devices.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
+            name=device_name(entry),
         )
         devices.async_update_device(device.id, area_id=snapshot.area_id)

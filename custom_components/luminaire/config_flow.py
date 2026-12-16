@@ -17,9 +17,11 @@ from homeassistant.helpers import entity_registry as er, selector
 import voluptuous as vol
 
 from .const import (
+    CONF_AREA,
     CONF_BULB,
     CONF_BULBS,
     CONF_CONFIRM,
+    CONF_DEVICE_NAME,
     CONF_DISTRIBUTION,
     CONF_ESTIMATE_POWER,
     CONF_EXTERNAL_CHANGES,
@@ -62,7 +64,14 @@ from .const import (
     WHITE_IN_COLOR,
 )
 from .distribution import Distribution
-from .takeover import GROUP_DOMAIN, GroupSnapshot, TakeoverError, describe, read_group
+from .takeover import (
+    GROUP_DOMAIN,
+    GroupSnapshot,
+    TakeoverError,
+    describe,
+    entry_title,
+    read_group,
+)
 
 OPTIONS_SCHEMA = vol.Schema(
     {
@@ -206,7 +215,10 @@ BULB_SCHEMA = vol.Schema(
     }
 )
 STEP_USER_SCHEMA = vol.Schema(
-    {vol.Required(CONF_NAME): selector.TextSelector()}
+    {
+        vol.Required(CONF_NAME): selector.TextSelector(),
+        vol.Optional(CONF_AREA): selector.AreaSelector(),
+    }
 ).extend(OPTIONS_SCHEMA.schema)
 
 
@@ -274,9 +286,16 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
             if not name:
                 errors[CONF_NAME] = "name_required"
             if not errors:
-                self._async_abort_entries_match({CONF_NAME: name})
+                # Names are not unique in Home Assistant ("Spots" in two rooms):
+                # the area tells them apart in the integration list.
+                area = user_input.get(CONF_AREA)
+                data = {CONF_NAME: name, CONF_DEVICE_NAME: name}
+                if area:
+                    data[CONF_AREA] = area
                 return self.async_create_entry(
-                    title=name, data={CONF_NAME: name}, options=options
+                    title=entry_title(self.hass, name, area),
+                    data=data,
+                    options=options,
                 )
 
         return self.async_show_form(
@@ -293,6 +312,7 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Pick the light group to take over."""
         errors: dict[str, str] = {}
+        placeholders = {"docs_url": _docs_url(self.hass.config.language)}
         if user_input is not None:
             try:
                 snapshot = read_group(self.hass, user_input[CONF_GROUP])
@@ -301,24 +321,48 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 if len(snapshot.members) < MIN_MEMBERS:
                     errors[CONF_GROUP] = "not_enough_members"
+                elif conflict := await self._async_claim_group(snapshot):
+                    errors[CONF_GROUP], placeholders["luminaire"] = conflict
                 else:
                     self._snapshot = snapshot
                     return await self.async_step_preview()
 
         return self.async_show_form(
             step_id="takeover",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_GROUP): selector.EntitySelector(
-                        selector.EntitySelectorConfig(
-                            domain=LIGHT_DOMAIN, integration=GROUP_DOMAIN
-                        )
-                    )
-                }
-            ),
+            data_schema=self._takeover_schema(),
             errors=errors,
-            description_placeholders={"docs_url": _docs_url(self.hass.config.language)},
+            description_placeholders=placeholders,
         )
+
+    @staticmethod
+    def _takeover_schema() -> vol.Schema:
+        return vol.Schema(
+            {
+                vol.Required(CONF_GROUP): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=LIGHT_DOMAIN, integration=GROUP_DOMAIN
+                    )
+                )
+            }
+        )
+
+    async def _async_claim_group(
+        self, snapshot: GroupSnapshot
+    ) -> tuple[str, str] | None:
+        """Make this flow the only one taking over the group.
+
+        One luminaire per group, checked on the group's identity, not on its
+        name. Return the error and the conflicting luminaire, if any.
+        """
+        unique_id = snapshot.registry_id
+        for entry in self._async_current_entries(include_ignore=False):
+            if entry.unique_id == unique_id:
+                return "group_taken", entry.title
+        for flow in self._async_in_progress(include_uninitialized=True):
+            if flow["context"].get("unique_id") == unique_id:
+                return "group_in_progress", snapshot.name
+        await self.async_set_unique_id(unique_id, raise_on_progress=False)
+        return None
 
     async def async_step_preview(
         self, user_input: dict[str, Any] | None = None
@@ -329,12 +373,28 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             if not user_input.get(CONF_CONFIRM):
                 errors[CONF_CONFIRM] = "confirm_required"
+            elif (
+                self.hass.config_entries.async_get_entry(snapshot.group_entry_id)
+                is None
+            ):
+                # The group went away since it was picked: start over.
+                return self.async_show_form(
+                    step_id="takeover",
+                    data_schema=self._takeover_schema(),
+                    errors={CONF_GROUP: "group_gone"},
+                    description_placeholders={
+                        "docs_url": _docs_url(self.hass.config.language)
+                    },
+                )
             else:
-                self._async_abort_entries_match({CONF_NAME: snapshot.name})
                 await self.hass.config_entries.async_remove(snapshot.group_entry_id)
                 return self.async_create_entry(
-                    title=snapshot.name,
-                    data={CONF_NAME: snapshot.name, CONF_TAKEOVER: snapshot.as_dict()},
+                    title=entry_title(self.hass, snapshot.name, snapshot.area_id),
+                    data={
+                        CONF_NAME: snapshot.name,
+                        CONF_DEVICE_NAME: snapshot.name,
+                        CONF_TAKEOVER: snapshot.as_dict(),
+                    },
                     options={
                         CONF_MEMBERS: snapshot.members,
                         CONF_HIDE_MEMBERS: DEFAULT_HIDE_MEMBERS,

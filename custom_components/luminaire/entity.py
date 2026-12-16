@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from .const import DOMAIN
+from .const import CONF_DEVICE_NAME, DOMAIN
 from .controller import LuminaireController
+
+
+def device_name(entry: ConfigEntry) -> str:
+    """Return the name of the luminaire's device.
+
+    Entries made since 0.2.1 keep the bare name apart from the title, which may
+    carry the area so that two luminaires of the same name can be told apart in
+    the integration list. Older entries keep using their title, unchanged.
+    """
+    return entry.data.get(CONF_DEVICE_NAME, entry.title)
 
 
 class LuminaireEntity(Entity):
@@ -22,7 +33,7 @@ class LuminaireEntity(Entity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
+            name=device_name(entry),
             manufacturer="Luminaire",
             model="Luminaire",
         )
