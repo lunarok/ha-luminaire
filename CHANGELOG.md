@@ -8,6 +8,43 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.2.1 - 2026-12-16
+
+### English
+
+#### New
+
+- Create a luminaire with an optional **area**: its device is placed there, and the entry is listed as "Name (Area)".
+- Warning in *Repairs* when a bulb belongs to several luminaires (each of them drives it, and "restore" makes them fight).
+
+#### Fixes
+
+- Several luminaires can share a name ("Spots" in the kitchen and in the bathroom), when created or when taking over a group. The light keeps the bare name; the area tells them apart.
+- A group can be taken over only once, checked on its identity rather than its name. A conflict (already taken over, or being taken over in another window) shows as an error on the group field, before the preview.
+- If the group disappears during the preview, the flow asks for another group instead of failing.
+
+#### Breaking changes
+
+- None. Luminaires created before this version keep their title and device name unchanged.
+
+### Français
+
+#### Nouveautés
+
+- Création d'un luminaire avec une **pièce** facultative : son appareil y est placé et l'entrée s'affiche « Nom (Pièce) ».
+- Avertissement dans *Réparations* quand une ampoule appartient à plusieurs luminaires (chacun la commande, et « remettre » les fait se contredire).
+
+#### Corrections
+
+- Plusieurs luminaires peuvent porter le même nom (« Spots » dans la cuisine et dans la salle de bain), à la création comme à la reprise d'un groupe. La lumière garde le nom seul ; la pièce les distingue.
+- Un groupe ne peut être repris qu'une fois, contrôlé sur son identité et non sur son nom. Un conflit (déjà repris, ou en cours de reprise dans une autre fenêtre) s'affiche en erreur sur le champ du groupe, avant la simulation.
+- Si le groupe disparaît pendant la simulation, l'assistant demande un autre groupe au lieu d'échouer.
+
+#### Changements cassants
+
+- Aucun. Les luminaires créés avant cette version gardent leur titre et leur nom d'appareil.
+
+
 ## 0.2.0 - 2026-12-16
 
 ### English
