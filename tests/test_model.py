@@ -132,3 +132,28 @@ def test_tuning() -> None:
     # Not needed when the bulb is on, or when the target is above the start level.
     assert member_command(target, WHITE, 0.1, 2, start, is_on=True).start_data is None
     assert member_command(target, WHITE, 0.5, 2, start, is_on=False).start_data is None
+
+
+def test_union_and_colour() -> None:
+    """Union widens the range; colour bulbs reach the ends with a colour."""
+    caps = LuminaireCapabilities.combine([COLOUR, WHITE], union=True)
+    assert (caps.min_kelvin, caps.max_kelvin) == (2000, 6500)
+
+    colour_ct = MemberCapabilities(
+        dimmable=True, color_temp=True, color=True, min_kelvin=2700, max_kelvin=6500
+    )
+    warm = Target(is_on=True, color_mode=ColorMode.COLOR_TEMP, color_temp_kelvin=2000)
+    data = member_command(warm, colour_ct).data
+    assert "color_temp_kelvin" not in data
+    x, _y = data["xy_color"]
+    assert x > 0.5  # warm, reddish
+    assert member_command(warm, WHITE).data["color_temp_kelvin"] == 2700
+
+
+def test_white_bulbs_in_colour_mode() -> None:
+    """White bulbs get the closest temperature, or are turned off."""
+    orange = Target(is_on=True, color_mode=ColorMode.HS, hs_color=(30, 60))
+    kelvin = member_command(orange, WHITE).data["color_temp_kelvin"]
+    assert 2700 <= kelvin < 4000
+    assert member_command(orange, WHITE, white_in_color="off").service == "turn_off"
+    assert member_command(orange, COLOUR, white_in_color="off").service == "turn_on"

@@ -46,12 +46,17 @@ configuration and create the luminaire instead.
   radio group: every bulb gets its own command.
 - **Brightness split** between bulbs: same level, or same flux for bulbs of
   different power (see below).
-- **Colour temperature range**: the luminaire offers the range that *every*
-  bulb can reach (the intersection), so it always looks even. A temperature is
-  also clamped to each bulb's own range before it is sent. If the ranges do not
-  overlap at all, the union is used.
-- **Colour**: sent to colour bulbs only; white-only bulbs keep their
-  temperature.
+- **Colour temperature range** (*Colour temperature range* setting):
+  - *Intersection* (default): the range that *every* bulb can reach, so the
+    luminaire always looks even;
+  - *Union*: the widest range. At the ends, a colour bulb whose white range
+    stops short gets the matching colour (`xy`), and a white-only bulb stays at
+    its limit.
+
+  A temperature is also clamped to each bulb's own range before it is sent. If
+  the ranges do not overlap at all, the union is used.
+- **Colour**: sent to colour bulbs. White-only bulbs get the closest
+  temperature, or are turned off (*White bulbs in colour mode* setting).
 - **The luminaire reports what was asked**, not an average of the bulbs, and
   does not flip while a bulb is being corrected. This keeps automatic lighting
   integrations happy.

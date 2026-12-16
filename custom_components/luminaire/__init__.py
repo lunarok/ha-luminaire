@@ -24,14 +24,19 @@ from .const import (
     CONF_MEMBERS,
     CONF_RETRIES,
     CONF_TAKEOVER,
+    CONF_TEMPERATURE_RANGE,
     CONF_VERIFY_DELAY,
+    CONF_WHITE_IN_COLOR,
     DEFAULT_DISTRIBUTION,
     DEFAULT_EXTERNAL_CHANGES,
     DEFAULT_HIDE_MEMBERS,
     DEFAULT_LOW_LEVEL,
     DEFAULT_RETRIES,
+    DEFAULT_TEMPERATURE_RANGE,
     DEFAULT_VERIFY_DELAY,
+    DEFAULT_WHITE_IN_COLOR,
     DOMAIN,
+    RANGE_UNION,
 )
 from .controller import LuminaireController
 from .distribution import Distribution
@@ -67,6 +72,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
             if options.get(CONF_MAX_UNAVAILABLE) is not None
             else None
         ),
+        union=options.get(CONF_TEMPERATURE_RANGE, DEFAULT_TEMPERATURE_RANGE)
+        == RANGE_UNION,
+        white_in_color=options.get(CONF_WHITE_IN_COLOR, DEFAULT_WHITE_IN_COLOR),
     )
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())

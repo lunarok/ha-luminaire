@@ -22,7 +22,9 @@
           "low_level": "Low level: turn some bulbs off",
           "estimate_power": "Estimate power and energy",
           "external_changes": "Bulb changed from elsewhere",
-          "max_unavailable": "Unavailable bulbs allowed"
+          "max_unavailable": "Unavailable bulbs allowed",
+          "temperature_range": "Colour temperature range",
+          "white_in_color": "White bulbs in colour mode"
         },
         "data_description": {
           "name": "Name of the light that Home Assistant will show, for example \"Kitchen pendant\".",
@@ -34,7 +36,9 @@
           "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light.",
           "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc.",
           "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
-          "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is."
+          "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is.",
+          "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit.",
+          "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off."
         }
       },
       "takeover": {
@@ -91,7 +95,9 @@
           "low_level": "Low level: turn some bulbs off",
           "estimate_power": "Estimate power and energy",
           "external_changes": "Bulb changed from elsewhere",
-          "max_unavailable": "Unavailable bulbs allowed"
+          "max_unavailable": "Unavailable bulbs allowed",
+          "temperature_range": "Colour temperature range",
+          "white_in_color": "White bulbs in colour mode"
         },
         "data_description": {
           "members": "The lights that make up this luminaire. Pick at least two. The order counts in low level mode: the first bulbs stay on longest.",
@@ -102,7 +108,9 @@
           "low_level": "When the bulbs cannot all stay above their minimum level, turn off bulbs from the end of the list and let the first ones give the light.",
           "estimate_power": "Add power (W) and energy (kWh) sensors, estimated from each bulb's level and power (Configure > Bulb settings). Turn off if you keep another estimate such as Powercalc.",
           "external_changes": "What to do when a bulb changes without a command from the luminaire (remote bound to the bulb, its own app, a glitch). Restore puts it back in the luminaire's state; follow makes the whole luminaire take the change; ignore leaves it.",
-          "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is."
+          "max_unavailable": "The luminaire becomes unavailable when more bulbs than this are unavailable. Leave empty to keep it usable as long as one bulb is.",
+          "temperature_range": "Intersection: only the temperatures every bulb can reach, always even. Union: the widest range; at the ends, colour bulbs get a matching colour and white bulbs stay at their limit.",
+          "white_in_color": "When the luminaire is set to a colour, white-only bulbs get the closest temperature, or are turned off."
         }
       },
       "bulb": {
@@ -221,6 +229,18 @@
         "restore": "Restore the luminaire's state",
         "follow": "Follow the change",
         "ignore": "Ignore"
+      }
+    },
+    "temperature_range": {
+      "options": {
+        "intersection": "Intersection (even)",
+        "union": "Union (widest)"
+      }
+    },
+    "white_in_color": {
+      "options": {
+        "temperature": "Closest temperature",
+        "off": "Turn off"
       }
     }
   },

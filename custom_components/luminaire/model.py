@@ -17,10 +17,12 @@ from homeassistant.components.light import (
     ATTR_MIN_COLOR_TEMP_KELVIN,
     ATTR_SUPPORTED_COLOR_MODES,
     ATTR_TRANSITION,
+    ATTR_XY_COLOR,
     ColorMode,
 )
+from homeassistant.util import color as color_util
 
-from .const import BRIGHTNESS_TOLERANCE
+from .const import BRIGHTNESS_TOLERANCE, WHITE_IN_COLOR_OFF, WHITE_IN_COLOR_TEMPERATURE
 
 COLOR_MODES = {
     ColorMode.HS,
@@ -75,11 +77,14 @@ class LuminaireCapabilities:
     max_kelvin: int | None
 
     @classmethod
-    def combine(cls, members: Iterable[MemberCapabilities]) -> LuminaireCapabilities:
+    def combine(
+        cls, members: Iterable[MemberCapabilities], union: bool = False
+    ) -> LuminaireCapabilities:
         """Combine the bulbs: the colour temperature range is the intersection.
 
-        If the ranges do not overlap at all, the union is used instead and each
-        bulb is clamped to its own range.
+        With union, or if the ranges do not overlap at all, the union is used
+        instead: colour bulbs reach the ends with a colour, white bulbs are
+        clamped to their own range.
         """
         members = list(members)
         ct_members = [
@@ -100,7 +105,7 @@ class LuminaireCapabilities:
         if ct_members:
             low = max(m.min_kelvin for m in ct_members)  # type: ignore[type-var]
             high = min(m.max_kelvin for m in ct_members)  # type: ignore[type-var]
-            if low > high:
+            if union or low > high:
                 low = min(m.min_kelvin for m in ct_members)  # type: ignore[type-var]
                 high = max(m.max_kelvin for m in ct_members)  # type: ignore[type-var]
             min_kelvin, max_kelvin = low, high
@@ -153,6 +158,12 @@ class MemberCommand:
         return True
 
 
+def _clamp(member: MemberCapabilities, kelvin: int) -> int:
+    if member.color_temp and member.min_kelvin and member.max_kelvin:
+        return max(member.min_kelvin, min(member.max_kelvin, kelvin))
+    return kelvin
+
+
 def member_command(
     target: Target,
     member: MemberCapabilities,
@@ -160,6 +171,7 @@ def member_command(
     transition: float | None = None,
     tuning: BulbTuning | None = None,
     is_on: bool = True,
+    white_in_color: str = WHITE_IN_COLOR_TEMPERATURE,
 ) -> MemberCommand:
     """Return the command that brings one bulb to the luminaire's target.
 
@@ -171,7 +183,9 @@ def member_command(
     data: dict[str, Any] = {}
     if transition is not None:
         data[ATTR_TRANSITION] = transition
-    if not target.is_on or level is None:
+    in_color = target.color_mode == ColorMode.HS and target.hs_color is not None
+    white_off = in_color and not member.color and white_in_color == WHITE_IN_COLOR_OFF
+    if not target.is_on or level is None or white_off:
         return MemberCommand("turn_off", data, expected_on=False)
 
     brightness: int | None = None
@@ -179,14 +193,26 @@ def member_command(
         brightness = max(1, min(255, round(level * 255)))
         data[ATTR_BRIGHTNESS] = brightness
 
-    if target.color_mode == ColorMode.HS and target.hs_color is not None:
+    if in_color:
         if member.color:
             data[ATTR_HS_COLOR] = target.hs_color
+        elif member.color_temp:
+            # A white bulb gets the temperature closest to the colour.
+            kelvin = round(
+                color_util.color_xy_to_temperature(
+                    *color_util.color_hs_to_xy(*target.hs_color)  # type: ignore[misc]
+                )
+            )
+            data[ATTR_COLOR_TEMP_KELVIN] = _clamp(member, kelvin)
     elif target.color_temp_kelvin is not None and (member.color_temp or member.color):
         kelvin = target.color_temp_kelvin + tuning.kelvin_offset
-        if member.color_temp and member.min_kelvin and member.max_kelvin:
-            kelvin = max(member.min_kelvin, min(member.max_kelvin, kelvin))
-        data[ATTR_COLOR_TEMP_KELVIN] = kelvin
+        if member.color and member.color_temp and _clamp(member, kelvin) != kelvin:
+            # Beyond this colour bulb's white range: reach it with a colour.
+            data[ATTR_XY_COLOR] = color_util.color_hs_to_xy(
+                *color_util.color_temperature_to_hs(kelvin)
+            )
+        else:
+            data[ATTR_COLOR_TEMP_KELVIN] = _clamp(member, kelvin)
 
     start_data: dict[str, Any] | None = None
     if not is_on:

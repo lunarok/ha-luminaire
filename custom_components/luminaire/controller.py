@@ -42,6 +42,7 @@ from .const import (
     LATE_STATE_WINDOW,
     LED_LUMENS_PER_WATT,
     START_LEVEL_DELAY,
+    WHITE_IN_COLOR_TEMPERATURE,
 )
 from .distribution import BulbProfile, Distribution, distribute, effective_mode
 from .model import (
@@ -75,6 +76,8 @@ class LuminaireController:
         bulbs: dict[str, dict[str, Any]] | None = None,
         external_changes: str = EXTERNAL_RESTORE,
         max_unavailable: int | None = None,
+        union: bool = False,
+        white_in_color: str = WHITE_IN_COLOR_TEMPERATURE,
     ) -> None:
         """Initialise the controller; call async_start to begin watching bulbs."""
         self.hass = hass
@@ -87,6 +90,8 @@ class LuminaireController:
         self.bulb_settings = bulbs or {}
         self.external_changes = external_changes
         self.max_unavailable = max_unavailable
+        self.union = union
+        self.white_in_color = white_in_color
         self.levels: dict[str, float | None] = {}
         self.target = Target()
         self.entity_id: str | None = None
@@ -117,7 +122,7 @@ class LuminaireController:
                 )  # type: ignore[union-attr]
         if self._member_caps:
             self._capabilities = LuminaireCapabilities.combine(
-                self._member_caps.values()
+                self._member_caps.values(), self.union
             )
 
     def member_capabilities(self, member: str) -> MemberCapabilities:
@@ -211,6 +216,7 @@ class LuminaireController:
                 transition,
                 self.tuning(member),
                 self._member_is_on(member),
+                self.white_in_color,
             )
             for member in self.members
         }
@@ -250,6 +256,7 @@ class LuminaireController:
                 self._transition or None,
                 self.tuning(member),
                 self._member_is_on(member),
+                self.white_in_color,
             )
         try:
             if command.start_data is not None:
@@ -314,7 +321,7 @@ class LuminaireController:
                 new.attributes
             )  # type: ignore[union-attr]
             self._capabilities = LuminaireCapabilities.combine(
-                self._member_caps.values()
+                self._member_caps.values(), self.union
             )
         command = self.commands.get(member)
         if command is not None and _is_available(new):

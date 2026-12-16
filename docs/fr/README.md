@@ -49,13 +49,19 @@ retirez-les de votre configuration et créez plutôt le luminaire.
   groupe radio : chaque ampoule reçoit son propre ordre.
 - **Répartition de la luminosité** entre les ampoules : même niveau, ou même
   flux pour des ampoules de puissances différentes (voir plus bas).
-- **Plage de températures** : le luminaire annonce la plage que *toutes* les
-  ampoules savent atteindre (l'intersection), pour un rendu toujours homogène.
+- **Plage de températures** (réglage *Plage de températures*) :
+  - *Intersection* (défaut) : la plage que *toutes* les ampoules savent
+    atteindre, pour un rendu toujours homogène ;
+  - *Union* : la plage la plus large. Aux extrémités, une ampoule couleur dont la
+    plage de blancs s'arrête avant reçoit la couleur équivalente (`xy`), et une
+    ampoule blanche seule reste à sa limite.
+
   La température est aussi ramenée dans la plage de chaque ampoule avant
   l'envoi. Si les plages ne se recouvrent pas du tout, c'est l'union qui est
   utilisée.
-- **Couleur** : envoyée aux seules ampoules couleur ; les ampoules blanches
-  gardent leur température.
+- **Couleur** : envoyée aux ampoules couleur. Les ampoules blanches seules
+  reçoivent la température la plus proche, ou sont éteintes (réglage *Ampoules
+  blanches en mode couleur*).
 - **Le luminaire renvoie l'état demandé**, pas une moyenne des ampoules, et ne
   bascule pas pendant qu'il corrige une ampoule. Les intégrations d'éclairage
   automatique le pilotent donc comme une lumière normale.
