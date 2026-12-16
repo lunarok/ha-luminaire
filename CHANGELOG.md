@@ -8,6 +8,23 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 1.0.1 - 2026-12-16
+
+### English
+
+#### Fixes
+
+- Bulb settings form: every saved value is shown again, including "Turn on without transition" and "Standby power". Saving the form without changes no longer resets them.
+- Turning "Estimate power and energy" off now removes the power and energy sensors from the registry, instead of leaving them unavailable.
+
+### Français
+
+#### Corrections
+
+- Formulaire des réglages d'une ampoule : toutes les valeurs enregistrées s'affichent de nouveau, y compris « Allumer sans transition » et « Puissance en veille ». Valider le formulaire sans rien changer ne les remet plus à zéro.
+- Désactiver « Estimer la puissance et l'énergie » supprime désormais les capteurs de puissance et d'énergie du registre, au lieu de les laisser indisponibles.
+
+
 ## 1.0.0 - 2026-12-16
 
 ### English
