@@ -25,8 +25,11 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
     CONF_GAMMA,
+    CONF_KELVIN_OFFSET,
     CONF_LUMENS,
     CONF_MIN_LEVEL,
+    CONF_NO_TRANSITION_ON,
+    CONF_START_LEVEL,
     CONF_WATTS,
     DEFAULT_GAMMA,
     DEFAULT_MIN_LEVEL,
@@ -35,9 +38,11 @@ from .const import (
     EVENT_MEMBER_RESYNCED,
     LATE_STATE_WINDOW,
     LED_LUMENS_PER_WATT,
+    START_LEVEL_DELAY,
 )
 from .distribution import BulbProfile, Distribution, distribute, effective_mode
 from .model import (
+    BulbTuning,
     LuminaireCapabilities,
     MemberCapabilities,
     MemberCommand,
@@ -197,6 +202,8 @@ class LuminaireController:
                 self.member_capabilities(member),
                 self.levels[member],
                 transition,
+                self.tuning(member),
+                self._member_is_on(member),
             )
             for member in self.members
         }
@@ -209,11 +216,44 @@ class LuminaireController:
         """Send the current target to every bulb again."""
         await self.async_apply(self.target)
 
+    def _member_is_on(self, member: str) -> bool:
+        state = self.hass.states.get(member)
+        return state is not None and state.state == "on"
+
+    def tuning(self, member: str) -> BulbTuning:
+        """Return the per-bulb adjustments of a bulb."""
+        settings = self.bulb_settings.get(member, {})
+        start = settings.get(CONF_START_LEVEL)
+        return BulbTuning(
+            kelvin_offset=int(settings.get(CONF_KELVIN_OFFSET, 0)),
+            no_transition_on=bool(settings.get(CONF_NO_TRANSITION_ON, False)),
+            start_level=start / 100 if start else None,
+        )
+
     async def _send(self, member: str) -> None:
         command = self.commands.get(member)
         if command is None:
             return
+        if command.service == "turn_on":
+            # Rebuild the command: whether the bulb is off now decides the start.
+            command = member_command(
+                self.target,
+                self.member_capabilities(member),
+                self.levels.get(member, 1.0),
+                self._transition or None,
+                self.tuning(member),
+                self._member_is_on(member),
+            )
         try:
+            if command.start_data is not None:
+                await self.hass.services.async_call(
+                    LIGHT_DOMAIN,
+                    "turn_on",
+                    {ATTR_ENTITY_ID: member, **command.start_data},
+                    blocking=True,
+                    context=self._context,
+                )
+                await asyncio.sleep(START_LEVEL_DELAY)
             await self.hass.services.async_call(
                 LIGHT_DOMAIN,
                 command.service,

@@ -15,6 +15,7 @@ from homeassistant.components.light import (
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
@@ -266,3 +267,29 @@ async def test_low_level_turns_a_bulb_off(
         MEMBERS[1]: 0,
     }
     assert events == []
+
+
+async def test_start_level_and_offset(
+    hass: HomeAssistant, bulbs: dict[str, FakeBulb], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A bulb with a start level gets two commands when turned on from off."""
+    monkeypatch.setattr("custom_components.luminaire.controller.START_LEVEL_DELAY", 0)
+    await setup_luminaire(
+        hass,
+        bulbs,
+        verify_delay=0.01,
+        bulbs={
+            MEMBERS[0]: {"start_level": 30, "kelvin_offset": 200},
+            MEMBERS[1]: {"no_transition_on": True},
+        },
+    )
+    await _call(hass, "turn_on", brightness=25, color_temp_kelvin=3000, transition=0.01)
+    left, right = bulbs["left"].calls, bulbs["right"].calls
+    assert left[0][1]["brightness"] == 76
+    assert "transition" not in left[0][1]
+    assert left[0][1]["color_temp_kelvin"] == 3200
+    assert left[1][1]["brightness"] == 25
+    assert left[1][1]["transition"] == 0.01
+    assert "transition" not in right[0][1]
+    assert hass.states.get(MEMBERS[0]).attributes[ATTR_COLOR_TEMP_KELVIN] == 3200
+    assert hass.states.get(MEMBERS[1]).attributes[ATTR_COLOR_TEMP_KELVIN] == 3000

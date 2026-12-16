@@ -87,6 +87,9 @@ bulbs so that the one to keep (for example the middle one) comes first.
 | Power (W) | Used when the light output is unknown, counted as 100 lm per watt (LED) | |
 | Minimum level (%) | Below this level the bulb does not light reliably | 1 |
 | Dimming curve | 1 for a linear bulb; above 1 if it looks too bright at low levels compared with the others, below 1 if too dim | 1.0 |
+| Temperature offset (K) | Added to the colour temperature sent to this bulb, to match brands visually (e.g. -200 K if it looks cooler) | 0 |
+| Turn on without transition | For controllers (LED strips) that stay dark when turned on from off with a transition | off |
+| Start level (%) | Turned on from off towards a lower level, the bulb first starts at this level without transition, then goes down | empty |
 
 To find a bulb's light output, look for "lm" on the box or the bulb, or in the
 model's page on the manufacturer's site.

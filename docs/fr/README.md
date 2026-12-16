@@ -93,6 +93,9 @@ exemple celle du milieu).
 | Puissance (W) | Utilisée si le flux est inconnu, comptée 100 lm par watt (LED) | |
 | Niveau minimum (%) | En dessous, l'ampoule ne s'allume pas de façon fiable | 1 |
 | Courbe de gradation | 1 pour une ampoule linéaire ; au-dessus de 1 si elle paraît trop forte à bas niveau par rapport aux autres, en dessous de 1 si trop faible | 1,0 |
+| Correction de température (K) | Ajoutée à la température envoyée à cette ampoule, pour accorder visuellement les marques (ex. -200 K si elle paraît plus froide) | 0 |
+| Allumer sans transition | Pour les contrôleurs (rubans LED) qui restent noirs quand on les allume avec une transition | non |
+| Niveau de démarrage (%) | Allumée vers un niveau plus bas, l'ampoule démarre d'abord à ce niveau sans transition, puis descend | vide |
 
 Pour trouver le flux d'une ampoule, cherchez « lm » sur la boîte ou l'ampoule,
 ou sur la fiche du modèle chez le fabricant.

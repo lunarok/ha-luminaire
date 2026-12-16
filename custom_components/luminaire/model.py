@@ -119,13 +119,27 @@ class Target:
 
 
 @dataclass(frozen=True)
+class BulbTuning:
+    """Per-bulb adjustments applied when sending a command."""
+
+    kelvin_offset: int = 0
+    no_transition_on: bool = False
+    start_level: float | None = None
+
+
+@dataclass(frozen=True)
 class MemberCommand:
-    """The service call for one bulb, and what to check afterwards."""
+    """The service call for one bulb, and what to check afterwards.
+
+    start_data, when set, is sent first (turn on to the start level, without
+    transition) before data, for bulbs that need it when turned on from off.
+    """
 
     service: str
     data: dict[str, Any] = field(default_factory=dict)
     expected_on: bool = False
     expected_brightness: int | None = None
+    start_data: dict[str, Any] | None = None
 
     def matches(self, state: str, attributes: Mapping[str, Any]) -> bool:
         """Tell whether a bulb's state shows that it followed this command."""
@@ -144,11 +158,16 @@ def member_command(
     member: MemberCapabilities,
     level: float | None = 1.0,
     transition: float | None = None,
+    tuning: BulbTuning | None = None,
+    is_on: bool = True,
 ) -> MemberCommand:
     """Return the command that brings one bulb to the luminaire's target.
 
     level is the bulb's share from the distribution (0-1); None turns it off.
+    is_on tells whether the bulb is on now: the start settings of tuning only
+    apply when it is turned on from off.
     """
+    tuning = tuning or BulbTuning()
     data: dict[str, Any] = {}
     if transition is not None:
         data[ATTR_TRANSITION] = transition
@@ -164,11 +183,31 @@ def member_command(
         if member.color:
             data[ATTR_HS_COLOR] = target.hs_color
     elif target.color_temp_kelvin is not None and (member.color_temp or member.color):
-        kelvin = target.color_temp_kelvin
+        kelvin = target.color_temp_kelvin + tuning.kelvin_offset
         if member.color_temp and member.min_kelvin and member.max_kelvin:
             kelvin = max(member.min_kelvin, min(member.max_kelvin, kelvin))
         data[ATTR_COLOR_TEMP_KELVIN] = kelvin
 
+    start_data: dict[str, Any] | None = None
+    if not is_on:
+        start = None
+        if tuning.start_level is not None and brightness is not None:
+            start = max(1, min(255, round(tuning.start_level * 255)))
+        if start is not None and start > brightness:  # type: ignore[operator]
+            # Start bright without transition, then go down to the target.
+            start_data = {
+                k: v
+                for k, v in data.items()
+                if k not in (ATTR_TRANSITION, ATTR_BRIGHTNESS)
+            }
+            start_data[ATTR_BRIGHTNESS] = start
+        elif tuning.no_transition_on:
+            data.pop(ATTR_TRANSITION, None)
+
     return MemberCommand(
-        "turn_on", data, expected_on=True, expected_brightness=brightness
+        "turn_on",
+        data,
+        expected_on=True,
+        expected_brightness=brightness,
+        start_data=start_data,
     )

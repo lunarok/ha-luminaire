@@ -20,12 +20,12 @@ lumière fiable, un **luminaire** :
 
 Fait : lumière du luminaire, un ordre par ampoule envoyé en parallèle,
 vérification et relances, répartition de la luminosité (même niveau, même flux,
-bas niveau), flux, niveau minimum et courbe par ampoule, intersection des plages
+bas niveau), flux, niveau minimum, courbe, correction de température, allumage sans
+transition et niveau de démarrage par ampoule, intersection des plages
 de température, ampoules membres masquées, reprise d'un groupe existant avec simulation,
 réparations pour les ampoules qui restent désynchronisées, diagnostics.
 
-À venir : correction de température, allumage sans transition et niveau de
-démarrage par ampoule ; puissance et énergie estimées ; surveillance continue ;
+À venir : puissance et énergie estimées ; surveillance continue ;
 envoi rapide par groupe radio puis vérification de chaque
 ampoule ; actions `set_member_level` et `identify`.
 

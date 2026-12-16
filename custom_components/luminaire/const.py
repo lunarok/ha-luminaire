@@ -16,6 +16,9 @@ CONF_LUMENS: Final = "lumens"
 CONF_WATTS: Final = "watts"
 CONF_MIN_LEVEL: Final = "min_level"
 CONF_GAMMA: Final = "gamma"
+CONF_KELVIN_OFFSET: Final = "kelvin_offset"
+CONF_NO_TRANSITION_ON: Final = "no_transition_on"
+CONF_START_LEVEL: Final = "start_level"
 CONF_GROUP: Final = "group"
 CONF_CONFIRM: Final = "confirm"
 CONF_TAKEOVER: Final = "takeover"
@@ -27,6 +30,8 @@ DEFAULT_DISTRIBUTION: Final = "auto"
 DEFAULT_LOW_LEVEL: Final = True
 DEFAULT_MIN_LEVEL: Final = 1.0
 DEFAULT_GAMMA: Final = 1.0
+# Pause between the start level and the target level, so bulbs see two commands.
+START_LEVEL_DELAY: Final = 0.5
 # Light output of a LED bulb per watt, used when only the power is known.
 LED_LUMENS_PER_WATT: Final = 100.0
 
