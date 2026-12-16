@@ -8,6 +8,23 @@ Toutes les évolutions notables, en anglais et en français. Ce fichier est mis
 
 <!-- releases -->
 
+## 0.1.2 - 2026-12-16
+
+### English
+
+#### New
+
+- Power (W) and energy (kWh) sensors per luminaire, estimated from each bulb's level, rated power and standby power. Can be turned off in the luminaire settings.
+- Per-bulb standby power setting.
+
+### Français
+
+#### Nouveautés
+
+- Capteurs de puissance (W) et d'énergie (kWh) par luminaire, estimés à partir du niveau, de la puissance nominale et de la puissance en veille de chaque ampoule. Désactivables dans les réglages du luminaire.
+- Réglage de la puissance en veille par ampoule.
+
+
 ## 0.1.1 - 2026-12-16
 
 ### English
