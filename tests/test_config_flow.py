@@ -19,6 +19,7 @@ async def _start(hass: HomeAssistant) -> str:
     )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "user"
+    assert result["description_placeholders"]["docs_url"].endswith("/docs/en/README.md")
     return result["flow_id"]
 
 

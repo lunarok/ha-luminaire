@@ -10,7 +10,7 @@ from homeassistant.const import CONF_NAME
 from homeassistant.helpers import selector
 import voluptuous as vol
 
-from .const import CONF_MEMBERS, DOMAIN, MIN_MEMBERS
+from .const import CONF_MEMBERS, DOCS_LANGUAGES, DOCS_URL, DOMAIN, MIN_MEMBERS
 
 STEP_USER_SCHEMA = vol.Schema(
     {
@@ -54,4 +54,12 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
                 STEP_USER_SCHEMA, user_input
             ),
             errors=errors,
+            description_placeholders={"docs_url": self._docs_url()},
         )
+
+    def _docs_url(self) -> str:
+        """Return the documentation link in the user's language when we have it."""
+        language = self.hass.config.language.split("-")[0]
+        if language not in DOCS_LANGUAGES:
+            language = "en"
+        return DOCS_URL.format(language=language)

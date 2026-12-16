@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Créer un luminaire",
-        "description": "Un luminaire est une seule lumière qui pilote plusieurs ampoules et vérifie que chacune a suivi l'ordre. [Documentation](https://github.com/lunarok/ha-luminaire/blob/main/docs/fr/README.md)",
+        "description": "Un luminaire est une seule lumière qui pilote plusieurs ampoules et vérifie que chacune a suivi l'ordre. [Documentation]({docs_url})",
         "data": {
           "name": "Nom",
           "members": "Ampoules"

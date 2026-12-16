@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Create a luminaire",
-        "description": "A luminaire is one light that drives several bulbs and checks that each of them followed the command. [Documentation](https://github.com/lunarok/ha-luminaire/blob/main/docs/en/README.md)",
+        "description": "A luminaire is one light that drives several bulbs and checks that each of them followed the command. [Documentation]({docs_url})",
         "data": {
           "name": "Name",
           "members": "Bulbs"
