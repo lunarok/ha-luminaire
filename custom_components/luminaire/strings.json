@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "title": "Luminaire",
+        "description": "Create a new luminaire, or take over an existing light group and keep its entity id.",
         "menu_options": {
           "create": "Create a luminaire",
           "takeover": "Take over a light group"
@@ -66,6 +67,7 @@
     "step": {
       "init": {
         "title": "Luminaire",
+        "description": "Change the luminaire, or the settings of one of its bulbs.",
         "menu_options": {
           "settings": "Luminaire settings",
           "bulb": "Bulb settings"

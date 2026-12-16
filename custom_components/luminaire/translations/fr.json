@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "title": "Luminaire",
+        "description": "Créez un nouveau luminaire, ou reprenez un groupe de lumières existant en gardant son entity id.",
         "menu_options": {
           "create": "Créer un luminaire",
           "takeover": "Reprendre un groupe de lumières"
@@ -66,6 +67,7 @@
     "step": {
       "init": {
         "title": "Luminaire",
+        "description": "Modifiez le luminaire, ou les réglages d'une de ses ampoules.",
         "menu_options": {
           "settings": "Réglages du luminaire",
           "bulb": "Réglages d'une ampoule"
