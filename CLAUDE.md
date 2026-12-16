@@ -23,11 +23,11 @@ Home Assistant custom integration (domain `luminaire`), distributed through HACS
 
 - Fill both `## English` and `## Français` sections of the PR template: they
   become the release notes.
-- Bump `version` in `custom_components/luminaire/manifest.json`.
-- A PR that should not ship a release (docs, CI only) gets the `no-release`
-  label: no version bump or notes needed.
-- Merging a PR on `main` creates the tag and the GitHub release, attaches
-  `luminaire.zip` and updates `CHANGELOG.md`.
+- Every merged PR ships a release. Do not bump the patch number: the release
+  workflow does it on merge. Edit `version` in
+  `custom_components/luminaire/manifest.json` only for a minor or major release.
+- Merging a PR on `main` commits the version and `CHANGELOG.md` to `main`,
+  creates the tag and the GitHub release, and attaches `luminaire.zip`.
 
 ## Checks to run locally
 

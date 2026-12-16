@@ -68,9 +68,19 @@ def test_chat_links(text: str, code: int) -> None:
 
 
 @pytest.mark.parametrize(
-    ("base", "head", "code"),
-    [("0.0.1", "0.0.2", 0), ("0.1.0", "0.1.0", 1), ("0.2.0", "0.1.9", 1)],
+    ("current", "tags", "expected"),
+    [
+        ("0.0.1", set(), "0.0.1"),
+        ("0.0.1", {"v0.0.1"}, "0.0.2"),
+        ("0.0.1", {"v0.0.1", "v0.0.2"}, "0.0.3"),
+        ("0.1.0", {"v0.0.1", "v0.0.2"}, "0.1.0"),
+    ],
 )
-def test_version_bump(base: str, head: str, code: int) -> None:
-    """The head version must be strictly higher."""
-    assert _run("check_version_bump.py", base, head).returncode == code
+def test_next_version(current: str, tags: set[str], expected: str) -> None:
+    """A released version gets its patch number increased."""
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        from next_version import next_version
+    finally:
+        sys.path.remove(str(SCRIPTS))
+    assert next_version(current, tags) == expected

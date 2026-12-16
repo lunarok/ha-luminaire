@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
@@ -60,14 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      NO_RELEASE: ${{ contains(github.event.pull_request.labels.*.name, 'no-release') }}
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
       - name: No links to chat sessions
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -79,15 +73,6 @@ jobs:
               --jq '.[].commit.message'
           } | python3 scripts/check_no_chat_links.py
       - name: Bilingual release notes
-        if: env.NO_RELEASE != 'true'
         env:
           BODY: ${{ github.event.pull_request.body }}
         run: printf '%s\n' "$BODY" | python3 scripts/release_notes.py check
-      - name: Version bumped
-        if: env.NO_RELEASE != 'true'
-        run: |
-          pip install awesomeversion
-          base=$(git show "origin/${{ github.base_ref }}:custom_components/luminaire/manifest.json" 2>/dev/null | jq -r .version)
-          base=${base:-0.0.0}
-          head=$(jq -r .version custom_components/luminaire/manifest.json)
-          python3 scripts/check_version_bump.py "$base" "$head"

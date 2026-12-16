@@ -1,7 +1,7 @@
 name: Release assets
 
-# Reusable: attaches luminaire.zip to an existing release, checks that the tag
-# matches manifest.json and records the notes in CHANGELOG.md.
+# Reusable: checks that an existing release's tag matches manifest.json and
+# attaches luminaire.zip to it. Can also be run by hand on an existing tag.
 on:
   workflow_call:
     inputs:
@@ -41,15 +41,3 @@ jobs:
           zip -r ../../luminaire.zip . -x '*/__pycache__/*' '__pycache__/*'
           cd ../..
           gh release upload "$TAG" luminaire.zip --clobber
-      - name: Update CHANGELOG.md on main
-        run: |
-          git fetch origin main
-          git checkout -B main origin/main
-          gh release view "$TAG" --json body --jq .body > notes.md
-          date=$(gh release view "$TAG" --json publishedAt --jq '.publishedAt[:10]')
-          python3 scripts/update_changelog.py "${TAG#v}" "$date" < notes.md
-          if git diff --quiet; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Update CHANGELOG for $TAG"
-          git push origin main

@@ -1,9 +1,9 @@
 <!--
-Release notes, in both languages. They are copied into the GitHub release
-and CHANGELOG.md when this PR is merged. Each language needs at least one
-line; leave a sub-section as "-" if it does not apply.
-Add the "no-release" label for a PR that should not ship a release
-(documentation, CI): it then needs no version bump and no notes.
+Release notes, in both languages. Every merged PR ships a release: these
+notes are copied into the GitHub release and CHANGELOG.md. Each language
+needs at least one line; leave a sub-section as "-" if it does not apply.
+The patch number is increased automatically on merge; edit the version in
+manifest.json only for a minor or major release.
 -->
 
 ## English
