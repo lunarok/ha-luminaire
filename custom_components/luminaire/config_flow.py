@@ -226,6 +226,28 @@ STEP_USER_SCHEMA = vol.Schema(
 ).extend(OPTIONS_SCHEMA.schema)
 
 
+def _prefilled(schema: vol.Schema, saved: dict[str, Any]) -> vol.Schema:
+    """Show the saved values in a form, whatever the field.
+
+    Both the default and the suggested value carry the saved value: the
+    frontend does not use the suggested value of every required field with a
+    default, so saving the form unchanged could reset a setting.
+    """
+    fields: dict[Any, Any] = {}
+    for key, value in schema.schema.items():
+        name = key.schema
+        if name in saved and saved[name] is not None:
+            marker = type(key)(
+                name,
+                default=saved[name],
+                description={"suggested_value": saved[name]},
+            )
+            fields[marker] = value
+        else:
+            fields[key] = value
+    return vol.Schema(fields)
+
+
 def _docs_url(language: str) -> str:
     """Return the documentation link in the user's language when we have it."""
     language = language.split("-")[0]
@@ -519,9 +541,7 @@ class LuminaireOptionsFlow(OptionsFlow):
         state = self.hass.states.get(self._bulb)
         return self.async_show_form(
             step_id="bulb_settings",
-            data_schema=self.add_suggested_values_to_schema(
-                BULB_SCHEMA, bulbs.get(self._bulb, {})
-            ),
+            data_schema=_prefilled(BULB_SCHEMA, bulbs.get(self._bulb, {})),
             description_placeholders={
                 "bulb": state.name if state else self._bulb,
                 "docs_url": _docs_url(self.hass.config.language),

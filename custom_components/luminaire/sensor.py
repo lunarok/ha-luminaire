@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
     RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
@@ -13,12 +14,13 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import LuminaireConfigEntry
-from .const import CONF_ESTIMATE_POWER, DEFAULT_ESTIMATE_POWER
+from .const import CONF_ESTIMATE_POWER, DEFAULT_ESTIMATE_POWER, DOMAIN
 from .controller import LuminaireController
 from .entity import LuminaireEntity
 from .power import bulb_power, power_profile
@@ -37,6 +39,14 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [AvailableSensor(controller)]
     if entry.options.get(CONF_ESTIMATE_POWER, DEFAULT_ESTIMATE_POWER):
         entities += [PowerSensor(controller), EnergySensor(controller)]
+    else:
+        # Turned off: remove the sensors rather than leave them unavailable.
+        registry = er.async_get(hass)
+        for key in ("power", "energy"):
+            if entity_id := registry.async_get_entity_id(
+                SENSOR_DOMAIN, DOMAIN, f"{entry.entry_id}_{key}"
+            ):
+                registry.async_remove(entity_id)
     async_add_entities(entities)
 
 

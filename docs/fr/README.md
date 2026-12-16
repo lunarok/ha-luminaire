@@ -205,6 +205,9 @@ l'ampoule ; rien quand elle est indisponible (coupure). La puissance nominale es
 le réglage *Puissance* de l'ampoule, ou son flux à 100 lm par watt. Les ampoules
 sans l'un ni l'autre figurent dans `bulbs_without_power` et comptent pour 0.
 
+Désactiver l'estimation supprime les deux capteurs et leur historique ; la
+réactiver les recrée.
+
 Pour remplacer un capteur Powercalc sans perdre l'historique, gardez les deux
 quelque temps, puis supprimez celui de Powercalc, ou donnez son entity id au
 capteur du luminaire.
