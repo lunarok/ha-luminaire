@@ -14,16 +14,22 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
 from .const import (
+    CONF_BULBS,
+    CONF_DISTRIBUTION,
     CONF_HIDE_MEMBERS,
+    CONF_LOW_LEVEL,
     CONF_MEMBERS,
     CONF_RETRIES,
     CONF_VERIFY_DELAY,
+    DEFAULT_DISTRIBUTION,
     DEFAULT_HIDE_MEMBERS,
+    DEFAULT_LOW_LEVEL,
     DEFAULT_RETRIES,
     DEFAULT_VERIFY_DELAY,
     DOMAIN,
 )
 from .controller import LuminaireController
+from .distribution import Distribution
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.LIGHT]
 
@@ -40,6 +46,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuminaireConfigEntry) ->
         members,
         verify_delay=float(options.get(CONF_VERIFY_DELAY, DEFAULT_VERIFY_DELAY)),
         retries=int(options.get(CONF_RETRIES, DEFAULT_RETRIES)),
+        distribution=Distribution(options.get(CONF_DISTRIBUTION, DEFAULT_DISTRIBUTION)),
+        low_level=options.get(CONF_LOW_LEVEL, DEFAULT_LOW_LEVEL),
+        bulbs=options.get(CONF_BULBS, {}),
     )
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())

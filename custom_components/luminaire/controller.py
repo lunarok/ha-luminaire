@@ -22,7 +22,19 @@ from homeassistant.core import (
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import EVENT_MEMBER_DESYNCED, EVENT_MEMBER_RESYNCED, LATE_STATE_WINDOW
+from .const import (
+    CONF_GAMMA,
+    CONF_LUMENS,
+    CONF_MIN_LEVEL,
+    CONF_WATTS,
+    DEFAULT_GAMMA,
+    DEFAULT_MIN_LEVEL,
+    EVENT_MEMBER_DESYNCED,
+    EVENT_MEMBER_RESYNCED,
+    LATE_STATE_WINDOW,
+    LED_LUMENS_PER_WATT,
+)
+from .distribution import BulbProfile, Distribution, distribute, effective_mode
 from .model import (
     LuminaireCapabilities,
     MemberCapabilities,
@@ -48,6 +60,9 @@ class LuminaireController:
         members: list[str],
         verify_delay: float,
         retries: int,
+        distribution: Distribution = Distribution.AUTO,
+        low_level: bool = True,
+        bulbs: dict[str, dict[str, Any]] | None = None,
     ) -> None:
         """Initialise the controller; call async_start to begin watching bulbs."""
         self.hass = hass
@@ -55,6 +70,10 @@ class LuminaireController:
         self.members = members
         self.verify_delay = verify_delay
         self.retries = retries
+        self.distribution = distribution
+        self.low_level = low_level
+        self.bulb_settings = bulbs or {}
+        self.levels: dict[str, float | None] = {}
         self.target = Target()
         self.entity_id: str | None = None
         self.commands: dict[str, MemberCommand] = {}
@@ -90,6 +109,29 @@ class LuminaireController:
     def member_capabilities(self, member: str) -> MemberCapabilities:
         """Return what a bulb can do, as last seen."""
         return self._member_caps.get(member, MemberCapabilities())
+
+    def profiles(self) -> list[BulbProfile]:
+        """Return what the distribution needs to know about each bulb."""
+        profiles = []
+        for member in self.members:
+            settings = self.bulb_settings.get(member, {})
+            flux = settings.get(CONF_LUMENS)
+            if not flux and settings.get(CONF_WATTS):
+                flux = settings[CONF_WATTS] * LED_LUMENS_PER_WATT
+            profiles.append(
+                BulbProfile(
+                    dimmable=self.member_capabilities(member).dimmable,
+                    flux=flux or None,
+                    min_level=settings.get(CONF_MIN_LEVEL, DEFAULT_MIN_LEVEL) / 100,
+                    gamma=settings.get(CONF_GAMMA, DEFAULT_GAMMA),
+                )
+            )
+        return profiles
+
+    @property
+    def effective_distribution(self) -> Distribution:
+        """Return the split actually used, given the known fluxes."""
+        return effective_mode(self.distribution, self.profiles())
 
     @property
     def available_members(self) -> list[str]:
@@ -135,8 +177,25 @@ class LuminaireController:
         self._command_time = time.monotonic()
         self._context = Context()
         self._late_corrections = {}
+        self.levels = dict(
+            zip(
+                self.members,
+                distribute(
+                    target.brightness / 255,
+                    self.profiles(),
+                    self.distribution,
+                    self.low_level,
+                ),
+                strict=True,
+            )
+        )
         self.commands = {
-            member: member_command(target, self.member_capabilities(member), transition)
+            member: member_command(
+                target,
+                self.member_capabilities(member),
+                self.levels[member],
+                transition,
+            )
             for member in self.members
         }
         await asyncio.gather(*(self._send(m) for m in self.available_members))
@@ -285,6 +344,8 @@ class LuminaireController:
                 member: {"service": c.service, "data": c.data}
                 for member, c in self.commands.items()
             },
+            "distribution": self.effective_distribution,
+            "levels": self.levels,
             "desynced": self.desynced,
             "verifying": self._verifying(),
         }

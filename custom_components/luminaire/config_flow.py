@@ -17,11 +17,23 @@ from homeassistant.helpers import entity_registry as er, selector
 import voluptuous as vol
 
 from .const import (
+    CONF_BULB,
+    CONF_BULBS,
+    CONF_DISTRIBUTION,
+    CONF_GAMMA,
     CONF_HIDE_MEMBERS,
+    CONF_LOW_LEVEL,
+    CONF_LUMENS,
     CONF_MEMBERS,
+    CONF_MIN_LEVEL,
     CONF_RETRIES,
     CONF_VERIFY_DELAY,
+    CONF_WATTS,
+    DEFAULT_DISTRIBUTION,
+    DEFAULT_GAMMA,
     DEFAULT_HIDE_MEMBERS,
+    DEFAULT_LOW_LEVEL,
+    DEFAULT_MIN_LEVEL,
     DEFAULT_RETRIES,
     DEFAULT_VERIFY_DELAY,
     DOCS_LANGUAGES,
@@ -29,6 +41,7 @@ from .const import (
     DOMAIN,
     MIN_MEMBERS,
 )
+from .distribution import Distribution
 
 OPTIONS_SCHEMA = vol.Schema(
     {
@@ -52,6 +65,56 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Required(CONF_RETRIES, default=DEFAULT_RETRIES): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=5, step=1, mode=selector.NumberSelectorMode.BOX
+            )
+        ),
+        vol.Required(
+            CONF_DISTRIBUTION, default=DEFAULT_DISTRIBUTION
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[mode.value for mode in Distribution],
+                translation_key=CONF_DISTRIBUTION,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Required(
+            CONF_LOW_LEVEL, default=DEFAULT_LOW_LEVEL
+        ): selector.BooleanSelector(),
+    }
+)
+BULB_SCHEMA = vol.Schema(
+    {
+        vol.Optional(CONF_LUMENS): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=1,
+                max=20000,
+                step=1,
+                unit_of_measurement="lm",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+        vol.Optional(CONF_WATTS): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0.1,
+                max=200,
+                step=0.1,
+                unit_of_measurement="W",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+        vol.Required(
+            CONF_MIN_LEVEL, default=DEFAULT_MIN_LEVEL
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0,
+                max=50,
+                step=0.5,
+                unit_of_measurement="%",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+        vol.Required(CONF_GAMMA, default=DEFAULT_GAMMA): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0.3, max=3, step=0.05, mode=selector.NumberSelectorMode.BOX
             )
         ),
     }
@@ -82,6 +145,8 @@ def _validate_options(
         CONF_HIDE_MEMBERS: user_input[CONF_HIDE_MEMBERS],
         CONF_VERIFY_DELAY: float(user_input[CONF_VERIFY_DELAY]),
         CONF_RETRIES: int(user_input[CONF_RETRIES]),
+        CONF_DISTRIBUTION: user_input[CONF_DISTRIBUTION],
+        CONF_LOW_LEVEL: user_input[CONF_LOW_LEVEL],
     }
     return options, errors
 
@@ -125,9 +190,17 @@ class LuminaireConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class LuminaireOptionsFlow(OptionsFlow):
-    """Change the bulbs and the checks of a luminaire."""
+    """Change the bulbs, the split and the checks of a luminaire."""
+
+    _bulb: str
 
     async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose between the luminaire settings and the settings of one bulb."""
+        return self.async_show_menu(step_id="init", menu_options=["settings", "bulb"])
+
+    async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the luminaire settings."""
@@ -141,13 +214,73 @@ class LuminaireOptionsFlow(OptionsFlow):
             }
             options, errors = _validate_options(user_input, own)
             if not errors:
-                return self.async_create_entry(data=options)
+                bulbs = {
+                    member: settings
+                    for member, settings in self.config_entry.options.get(
+                        CONF_BULBS, {}
+                    ).items()
+                    if member in options[CONF_MEMBERS]
+                }
+                return self.async_create_entry(data={**options, CONF_BULBS: bulbs})
 
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
             data_schema=self.add_suggested_values_to_schema(
                 OPTIONS_SCHEMA, user_input or self.config_entry.options
             ),
             errors=errors,
             description_placeholders={"docs_url": _docs_url(self.hass.config.language)},
+        )
+
+    async def async_step_bulb(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick the bulb to set up."""
+        if user_input is not None:
+            self._bulb = user_input[CONF_BULB]
+            return await self.async_step_bulb_settings()
+        members = self.config_entry.options[CONF_MEMBERS]
+        options = []
+        for member in members:
+            state = self.hass.states.get(member)
+            name = state.name if state else member
+            options.append(
+                selector.SelectOptionDict(value=member, label=f"{name} ({member})")
+            )
+        return self.async_show_form(
+            step_id="bulb",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_BULB): selector.SelectSelector(
+                        selector.SelectSelectorConfig(options=options)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_bulb_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set one bulb's light output, minimum level and curve."""
+        bulbs = dict(self.config_entry.options.get(CONF_BULBS, {}))
+        if user_input is not None and CONF_MIN_LEVEL in user_input:
+            bulbs[self._bulb] = {
+                key: float(value)
+                for key, value in user_input.items()
+                if value is not None
+            }
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_BULBS: bulbs}
+            )
+
+        state = self.hass.states.get(self._bulb)
+        return self.async_show_form(
+            step_id="bulb_settings",
+            data_schema=self.add_suggested_values_to_schema(
+                BULB_SCHEMA, bulbs.get(self._bulb, {})
+            ),
+            description_placeholders={
+                "bulb": state.name if state else self._bulb,
+                "docs_url": _docs_url(self.hass.config.language),
+            },
         )

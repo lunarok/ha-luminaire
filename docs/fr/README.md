@@ -22,8 +22,8 @@ Chaque luminaire est une entrée à part : on peut en ajouter, en modifier
 
 - **Un ordre par ampoule, envoyés en parallèle**, plutôt qu'un seul message à un
   groupe radio : chaque ampoule reçoit son propre ordre.
-- **Même niveau pour toutes les ampoules** (la répartition par flux et les
-  courbes par ampoule arrivent dans une version suivante).
+- **Répartition de la luminosité** entre les ampoules : même niveau, ou même
+  flux pour des ampoules de puissances différentes (voir plus bas).
 - **Plage de températures** : le luminaire annonce la plage que *toutes* les
   ampoules savent atteindre (l'intersection), pour un rendu toujours homogène.
   La température est aussi ramenée dans la plage de chaque ampoule avant
@@ -34,6 +34,43 @@ Chaque luminaire est une entrée à part : on peut en ajouter, en modifier
 - **Le luminaire renvoie l'état demandé**, pas une moyenne des ampoules, et ne
   bascule pas pendant qu'il corrige une ampoule. Les intégrations d'éclairage
   automatique le pilotent donc comme une lumière normale.
+
+## Répartition de la luminosité
+
+*Configurer > Réglages du luminaire > Répartition de la luminosité* :
+
+- **Même niveau** : chaque ampoule reçoit le même pourcentage.
+- **Même flux** : chaque ampoule donne la même quantité de lumière (lumens).
+  Avec des ampoules de puissances différentes, les plus fortes sont moins
+  poussées et le luminaire reste homogène. Quand une ampoule ne peut pas donner
+  sa part (à forte luminosité), elle est à 100 % et les autres compensent. Il
+  faut le flux de chaque ampoule (voir plus bas) ; sinon le luminaire revient au
+  même niveau.
+- **Automatique** (défaut) : même flux quand les flux sont connus et différents,
+  même niveau sinon.
+
+L'attribut `distribution` de la lumière indique la répartition utilisée, et
+`member_levels` le niveau envoyé à chaque ampoule (0 = éteinte).
+
+**Bas niveau** (actif par défaut) : quand les ampoules ne peuvent pas toutes
+rester au-dessus de leur niveau minimum, les dernières de la liste sont éteintes
+et les premières éclairent, plutôt que de faire scintiller toutes les ampoules à
+un niveau qu'elles ne tiennent pas. Placez en premier l'ampoule à garder (par
+exemple celle du milieu).
+
+## Réglages par ampoule
+
+*Configurer > Réglages d'une ampoule*, puis choisir l'ampoule :
+
+| Réglage | Sens | Défaut |
+|---|---|---|
+| Flux lumineux (lm) | Lumière à pleine luminosité, indiquée sur la boîte ou l'ampoule | |
+| Puissance (W) | Utilisée si le flux est inconnu, comptée 100 lm par watt (LED) | |
+| Niveau minimum (%) | En dessous, l'ampoule ne s'allume pas de façon fiable | 1 |
+| Courbe de gradation | 1 pour une ampoule linéaire ; au-dessus de 1 si elle paraît trop forte à bas niveau par rapport aux autres, en dessous de 1 si trop faible | 1,0 |
+
+Pour trouver le flux d'une ampoule, cherchez « lm » sur la boîte ou l'ampoule,
+ou sur la fiche du modèle chez le fabricant.
 
 ## Fiabilité : vérifier et relancer
 
@@ -65,7 +102,7 @@ sont pas touchées.
 
 | Entité | Sens |
 |---|---|
-| `light.<nom>` | Le luminaire. Attributs : `members`, `desynced` |
+| `light.<nom>` | Le luminaire. Attributs : `members`, `member_levels`, `distribution`, `desynced` |
 | `binary_sensor.<nom>_ampoules_desynchronisees` | « Problème » quand une ampoule n'a pas suivi après les relances. Attribut : `members` |
 
 ## Actions
